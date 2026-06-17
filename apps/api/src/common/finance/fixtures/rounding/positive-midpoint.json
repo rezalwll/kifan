@@ -1,0 +1,6 @@
+{
+  "kind": "rounding",
+  "amount": 105,
+  "minorUnit": 10,
+  "expected": 110
+}
