@@ -1,0 +1,10 @@
+{
+  "kind": "installments",
+  "principal": 1000,
+  "count": 3,
+  "expected": [
+    334,
+    333,
+    333
+  ]
+}
