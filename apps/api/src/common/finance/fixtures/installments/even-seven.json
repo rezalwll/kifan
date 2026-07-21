@@ -1,0 +1,14 @@
+{
+  "kind": "installments",
+  "principal": 7,
+  "count": 7,
+  "expected": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ]
+}
