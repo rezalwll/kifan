@@ -1,0 +1,7 @@
+{
+  "kind": "budget",
+  "budget": 1000,
+  "spent": 850,
+  "warningRatio": 0.9,
+  "expected": "healthy"
+}
