@@ -1,0 +1,6 @@
+{
+  "kind": "reserve",
+  "liquidBalance": 1000,
+  "monthlyOutflow": 300,
+  "expected": 3.3
+}
