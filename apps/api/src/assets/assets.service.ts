@@ -1,7 +1,8 @@
+import { assetValue } from '../common/finance/validation.js';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreateAssetDto } from './dto/create-asset.dto';
-import { UpdateAssetDto } from './dto/update-asset.dto';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreateAssetDto } from './dto/create-asset.dto.js';
+import { UpdateAssetDto } from './dto/update-asset.dto.js';
 
 @Injectable()
 export class AssetsService {
@@ -25,6 +26,7 @@ export class AssetsService {
       data: {
         userId,
         ...dto,
+        totalValue: assetValue(dto.quantity, dto.unitValue),
         acquisitionDate: dto.acquisitionDate
           ? new Date(dto.acquisitionDate)
           : undefined,
@@ -33,11 +35,15 @@ export class AssetsService {
   }
 
   async update(userId: string, id: string, dto: UpdateAssetDto) {
-    await this.findOne(userId, id);
+    const existing = await this.findOne(userId, id);
     return this.prisma.asset.update({
-      where: { id },
+      where: { id, userId },
       data: {
         ...dto,
+        totalValue: assetValue(
+          dto.quantity ?? existing.quantity,
+          dto.unitValue ?? existing.unitValue,
+        ),
         acquisitionDate: dto.acquisitionDate
           ? new Date(dto.acquisitionDate)
           : undefined,
@@ -47,7 +53,7 @@ export class AssetsService {
 
   async remove(userId: string, id: string) {
     await this.findOne(userId, id);
-    await this.prisma.asset.delete({ where: { id } });
+    await this.prisma.asset.delete({ where: { id, userId } });
     return { message: 'دارایی حذف شد' };
   }
 }

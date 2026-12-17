@@ -39,7 +39,13 @@ export function classifyBudget(
   spent: number,
   warningRatio = 0.8,
 ): BudgetState {
-  if (budget <= 0 || spent < 0 || warningRatio <= 0 || warningRatio >= 1) {
+  if (
+    ![budget, spent, warningRatio].every(Number.isFinite) ||
+    budget <= 0 ||
+    spent < 0 ||
+    warningRatio <= 0 ||
+    warningRatio >= 1
+  ) {
     throw new Error('budget inputs are outside their supported range');
   }
 
@@ -54,6 +60,15 @@ export function classifyDueDate(
   dueDate: string,
   warningDays = 7,
 ): DueState {
+  function isDate(date: string) {
+    return (
+      /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+      Number.isFinite(Date.parse(date)) &&
+      new Date(date).toISOString().slice(0, 10) === date
+    );
+  }
+  if (!isDate(today) || !isDate(dueDate) || !Number.isInteger(warningDays))
+    throw new Error('due date inputs must be valid');
   const start = Date.parse(`${today}T00:00:00Z`);
   const due = Date.parse(`${dueDate}T00:00:00Z`);
   if (!Number.isFinite(start) || !Number.isFinite(due) || warningDays < 0) {
@@ -70,7 +85,11 @@ export function reserveMonths(
   liquidBalance: number,
   monthlyOutflow: number,
 ): number {
-  if (liquidBalance < 0 || monthlyOutflow <= 0) {
+  if (
+    ![liquidBalance, monthlyOutflow].every(Number.isFinite) ||
+    liquidBalance < 0 ||
+    monthlyOutflow <= 0
+  ) {
     throw new Error('reserve inputs must be positive');
   }
 

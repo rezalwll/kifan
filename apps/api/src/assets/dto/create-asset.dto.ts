@@ -1,33 +1,29 @@
-import { AssetType } from '@prisma/client';
-import {
-  IsDateString,
-  IsEnum,
-  IsNumberString,
-  IsOptional,
-  IsString,
-} from 'class-validator';
+import { RequiredText, Amount } from '../../common/finance/validation.js';
+import { AssetType } from '@kifan/db';
+import { IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
 
 export class CreateAssetDto {
   @IsEnum(AssetType)
   type!: AssetType;
 
-  @IsString()
+  @RequiredText()
   name!: string;
 
-  @IsNumberString()
+  @Amount('quantity')
   quantity!: string;
 
-  @IsString()
+  @RequiredText()
   unit!: string;
 
-  @IsNumberString()
+  @Amount('nonnegative')
   unitValue!: string;
 
-  @IsNumberString()
-  totalValue!: string;
+  @IsOptional()
+  @Amount('nonnegative')
+  totalValue?: string;
 
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
   acquisitionDate?: string;
 
   @IsOptional()

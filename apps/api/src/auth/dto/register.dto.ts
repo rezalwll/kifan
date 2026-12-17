@@ -1,3 +1,4 @@
+import { RequiredText } from '../../common/finance/validation.js';
 import { IsEmail, IsEnum, IsString, MinLength } from 'class-validator';
 
 export enum PreferredCurrency {
@@ -6,7 +7,7 @@ export enum PreferredCurrency {
 }
 
 export class RegisterDto {
-  @IsString()
+  @RequiredText()
   @MinLength(3)
   fullName!: string;
 

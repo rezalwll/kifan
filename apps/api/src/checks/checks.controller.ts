@@ -9,12 +9,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { CurrentUserDecorator } from '../common/decorators/current-user.decorator';
-import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import type { CurrentUser } from '../common/interfaces/current-user.interface';
-import { ChecksService } from './checks.service';
-import { CreateCheckDto } from './dto/create-check.dto';
-import { UpdateCheckDto } from './dto/update-check.dto';
+import { CurrentUserDecorator } from '../common/decorators/current-user.decorator.js';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
+import type { CurrentUser } from '../common/interfaces/current-user.interface.js';
+import { ChecksService } from './checks.service.js';
+import { CreateCheckDto } from './dto/create-check.dto.js';
+import { UpdateCheckDto } from './dto/update-check.dto.js';
 
 @ApiTags('checks')
 @ApiBearerAuth()

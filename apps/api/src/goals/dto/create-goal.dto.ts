@@ -1,25 +1,20 @@
-import { GoalStatus } from '@prisma/client';
-import {
-  IsDateString,
-  IsEnum,
-  IsNumberString,
-  IsOptional,
-  IsString,
-} from 'class-validator';
+import { RequiredText, Amount } from '../../common/finance/validation.js';
+import { GoalStatus } from '@kifan/db';
+import { IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
 
 export class CreateGoalDto {
-  @IsString()
+  @RequiredText()
   name!: string;
 
-  @IsNumberString()
+  @Amount()
   targetAmount!: string;
 
   @IsOptional()
-  @IsNumberString()
+  @Amount('nonnegative')
   currentAmount?: string;
 
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
   targetDate?: string;
 
   @IsOptional()

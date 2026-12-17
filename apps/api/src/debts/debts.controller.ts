@@ -9,12 +9,12 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { CurrentUserDecorator } from '../common/decorators/current-user.decorator';
-import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
-import type { CurrentUser } from '../common/interfaces/current-user.interface';
-import { CreateDebtDto } from './dto/create-debt.dto';
-import { UpdateDebtDto } from './dto/update-debt.dto';
-import { DebtsService } from './debts.service';
+import { CurrentUserDecorator } from '../common/decorators/current-user.decorator.js';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
+import type { CurrentUser } from '../common/interfaces/current-user.interface.js';
+import { CreateDebtDto } from './dto/create-debt.dto.js';
+import { UpdateDebtDto } from './dto/update-debt.dto.js';
+import { DebtsService } from './debts.service.js';
 
 @ApiTags('debts')
 @ApiBearerAuth()

@@ -1,7 +1,8 @@
+import { BadRequestException } from '@nestjs/common';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreateCategoryDto } from './dto/create-category.dto';
-import { UpdateCategoryDto } from './dto/update-category.dto';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreateCategoryDto } from './dto/create-category.dto.js';
+import { UpdateCategoryDto } from './dto/update-category.dto.js';
 
 @Injectable()
 export class CategoriesService {
@@ -24,7 +25,8 @@ export class CategoriesService {
     return category;
   }
 
-  create(userId: string, dto: CreateCategoryDto) {
+  async create(userId: string, dto: CreateCategoryDto) {
+    if (dto.parentId != null) await this.findOne(userId, dto.parentId);
     return this.prisma.category.create({
       data: {
         userId,
@@ -39,16 +41,19 @@ export class CategoriesService {
   }
 
   async update(userId: string, id: string, dto: UpdateCategoryDto) {
+    if (dto.parentId != null) await this.findOne(userId, dto.parentId);
+    if (dto.parentId === id)
+      throw new BadRequestException('دسته‌بندی نمی‌تواند والد خودش باشد');
     await this.findOne(userId, id);
     return this.prisma.category.update({
-      where: { id },
+      where: { id, userId },
       data: dto,
     });
   }
 
   async remove(userId: string, id: string) {
     await this.findOne(userId, id);
-    await this.prisma.category.delete({ where: { id } });
+    await this.prisma.category.delete({ where: { id, userId } });
     return { message: 'دسته‌بندی با موفقیت حذف شد' };
   }
 }

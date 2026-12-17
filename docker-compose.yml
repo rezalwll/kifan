@@ -1,8 +1,6 @@
-version: "3.9"
-
 services:
   postgres:
-    image: postgres:16
+    image: postgres:19-alpine
     container_name: kifan-postgres
     restart: unless-stopped
     environment:
@@ -10,9 +8,14 @@ services:
       POSTGRES_USER: kifan
       POSTGRES_PASSWORD: kifan
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres19_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kifan -d kifan"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
 volumes:
-  postgres_data:
+  postgres19_data:

@@ -1,4 +1,6 @@
 import { PartialType } from '@nestjs/swagger';
-import { CreateAssetDto } from './create-asset.dto';
+import { CreateAssetDto } from './create-asset.dto.js';
 
-export class UpdateAssetDto extends PartialType(CreateAssetDto) {}
+export class UpdateAssetDto extends PartialType(CreateAssetDto, {
+  skipNullProperties: false,
+}) {}

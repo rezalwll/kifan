@@ -1,8 +1,18 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { databaseAdapter, PrismaClient } from '@kifan/db';
 
 @Injectable()
-export class PrismaService extends PrismaClient implements OnModuleInit {
+export class PrismaService
+  extends PrismaClient
+  implements OnModuleInit, OnModuleDestroy
+{
+  constructor() {
+    super({ adapter: databaseAdapter() });
+  }
+
+  async onModuleDestroy() {
+    await this.$disconnect();
+  }
   async onModuleInit() {
     await this.$connect();
   }

@@ -1,9 +1,9 @@
-import { TransactionType } from '@prisma/client';
+import { RequiredText, Amount } from '../../common/finance/validation.js';
+import { TransactionType } from '@kifan/db';
 import {
   IsArray,
   IsDateString,
   IsEnum,
-  IsNumberString,
   IsOptional,
   IsString,
 } from 'class-validator';
@@ -12,13 +12,13 @@ export class CreateTransactionDto {
   @IsEnum(TransactionType)
   type!: TransactionType;
 
-  @IsNumberString()
+  @Amount()
   amount!: string;
 
-  @IsDateString()
+  @IsDateString({ strict: true })
   date!: string;
 
-  @IsString()
+  @RequiredText()
   accountId!: string;
 
   @IsOptional()
@@ -43,5 +43,6 @@ export class CreateTransactionDto {
 
   @IsOptional()
   @IsArray()
+  @IsString({ each: true })
   tags?: string[];
 }

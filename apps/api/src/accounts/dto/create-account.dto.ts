@@ -1,24 +1,20 @@
-import { AccountType, Currency } from '@prisma/client';
-import {
-  IsBoolean,
-  IsEnum,
-  IsNumberString,
-  IsOptional,
-  IsString,
-} from 'class-validator';
+import { RequiredText, Amount } from '../../common/finance/validation.js';
+import { AccountType, Currency } from '@kifan/db';
+import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
 
 export class CreateAccountDto {
-  @IsString()
+  @RequiredText()
   name!: string;
 
   @IsEnum(AccountType)
   type!: AccountType;
 
-  @IsNumberString()
+  @Amount('signed')
   initialBalance!: string;
 
+  @IsOptional()
   @IsEnum(Currency)
-  currency: Currency = Currency.TOMAN;
+  currency?: Currency;
 
   @IsOptional()
   @IsString()

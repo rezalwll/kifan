@@ -1,9 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import Link from "next/link";
+import { DataForm } from "../../components/data-form";
 import { AppShell } from "../../components/app-shell";
 import { ProtectedPage } from "../../components/protected-page";
 import { useAuth } from "../../components/auth-provider";
+import { formatAmount } from "../../lib/format";
 import { api } from "../../lib/api";
 
 export default function TransactionsPage() {
@@ -28,22 +31,13 @@ export default function TransactionsPage() {
     setAccounts(nextAccounts);
     setCategories(nextCategories);
     if (nextAccounts[0]?.id) setAccountId((current) => current || String(nextAccounts[0]?.id));
-    if (nextCategories[0]?.id) setCategoryId((current) => current || String(nextCategories[0]?.id));
   }, [accessToken]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => void refresh(), 0);
-    return () => window.clearTimeout(timer);
-  }, [refresh]);
 
   return (
     <ProtectedPage>
       <AppShell title="تراکنش‌ها">
         <section className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-          <form
-            className="glass space-y-4 rounded-[1.75rem] p-5"
-            onSubmit={async (event) => {
-              event.preventDefault();
+          <DataForm load={refresh} save={async () => {
               if (!accessToken) return;
               await api.createTransaction(accessToken, {
                 type,
@@ -55,25 +49,24 @@ export default function TransactionsPage() {
               });
               setAmount("");
               setDescription("");
-              await refresh();
             }}
           >
             <h2 className="text-xl font-black">ثبت سریع تراکنش</h2>
-            <select
+            <select aria-label="نوع"
               className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none"
               value={type}
-              onChange={(event) => setType(event.target.value as "EXPENSE" | "INCOME")}
+              onChange={(event) => { setType(event.target.value as "EXPENSE" | "INCOME"); setCategoryId(""); }}
             >
               <option value="EXPENSE">هزینه</option>
               <option value="INCOME">درآمد</option>
             </select>
             <input
               className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none"
-              placeholder="مبلغ"
+              aria-label="مبلغ" placeholder="مبلغ" required inputMode="numeric"
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
             />
-            <select
+            <select aria-label="حساب"
               className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none"
               value={accountId}
               onChange={(event) => setAccountId(event.target.value)}
@@ -84,12 +77,13 @@ export default function TransactionsPage() {
                 </option>
               ))}
             </select>
-            <select
+            <select aria-label="دسته‌بندی"
               className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none"
               value={categoryId}
               onChange={(event) => setCategoryId(event.target.value)}
             >
-              {categories.map((category) => (
+              <option value="">بدون دسته‌بندی</option>
+              {categories.filter((category) => category.type === type).map((category) => (
                 <option key={String(category.id)} value={String(category.id)}>
                   {String(category.name)}
                 </option>
@@ -97,22 +91,23 @@ export default function TransactionsPage() {
             </select>
             <input
               className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none"
-              placeholder="شرح"
+              aria-label="شرح" placeholder="شرح"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
             />
-            <button className="w-full rounded-2xl bg-[var(--brand)] px-4 py-3 font-bold text-white">
+            {!accountId && <Link className="block underline" href="/accounts">اول یک حساب بساز</Link>}
+            <button disabled={!accountId} className="disabled:opacity-50 w-full rounded-2xl bg-[var(--brand)] px-4 py-3 font-bold text-white">
               ثبت تراکنش
             </button>
-          </form>
+          </DataForm>
           <div className="grid gap-4">
             {transactions.map((transaction) => (
               <article key={String(transaction.id)} className="glass rounded-[1.75rem] p-5">
                 <h3 className="text-xl font-bold">
-                  {transaction.type === "INCOME" ? "درآمد" : "هزینه"}
+                  {transaction.type === "TRANSFER" ? "انتقال" : transaction.type === "INCOME" ? "درآمد" : "هزینه"}
                 </h3>
                 <p className="mt-2 text-sm text-[var(--muted)]">
-                  مبلغ: {new Intl.NumberFormat("fa-IR").format(Number(transaction.amount ?? 0))}
+                  مبلغ: {formatAmount(transaction.amount)}
                 </p>
                 <p className="mt-1 text-sm text-[var(--muted)]">
                   شرح: {String(transaction.description ?? "بدون توضیح")}

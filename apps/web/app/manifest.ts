@@ -13,7 +13,12 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "fa",
     icons: [
       {
-        src: "/brand/keyfan-wallet.png",
+        src: "/brand/kifan-192.png",
+        sizes: "192x192",
+        type: "image/png",
+      },
+      {
+        src: "/brand/kifan-512.png",
         sizes: "512x512",
         type: "image/png",
       },

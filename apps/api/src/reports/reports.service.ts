@@ -1,96 +1,127 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@kifan/db';
+import { PrismaService } from '../prisma/prisma.service.js';
+
+// Keep the existing numeric response for safe values, avoid rounding large totals.
+function amount(value: Prisma.Decimal | null) {
+  if (!value) return 0;
+  const number = Number(value);
+  return Number.isSafeInteger(number) ? number : value.toString();
+}
 
 @Injectable()
 export class ReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async overview(userId: string) {
-    const [accounts, transactions, loans, debts, assets] = await Promise.all([
-      this.prisma.account.findMany({ where: { userId } }),
-      this.prisma.transaction.findMany({ where: { userId } }),
-      this.prisma.loanInstallment.findMany({ where: { userId } }),
-      this.prisma.debtRecord.findMany({ where: { userId } }),
-      this.prisma.asset.findMany({ where: { userId } }),
-    ]);
+  private async currency(userId: string) {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { preferredCurrency: true },
+    });
+    return user.preferredCurrency;
+  }
 
-    const totalBalance = accounts.reduce(
-      (sum, item) => sum + Number(item.currentBalance),
-      0,
-    );
-    const income = transactions
-      .filter((item) => item.type === 'INCOME')
-      .reduce((sum, item) => sum + Number(item.amount), 0);
-    const expense = transactions
-      .filter((item) => item.type === 'EXPENSE')
-      .reduce((sum, item) => sum + Number(item.amount), 0);
-    const installmentDue = loans
-      .filter((item) => item.status !== 'PAID')
-      .reduce((sum, item) => sum + Number(item.amount), 0);
-    const receivables = debts
-      .filter((item) => item.type === 'OWES_ME')
-      .reduce(
-        (sum, item) => sum + Number(item.amount) - Number(item.settledAmount),
-        0,
+  async overview(userId: string) {
+    const currency = await this.currency(userId);
+    const [accounts, transactions, loans, debts, assets] =
+      await this.prisma.$transaction(
+        [
+          this.prisma.account.aggregate({
+            where: { userId, currency },
+            _sum: { currentBalance: true },
+          }),
+          this.prisma.transaction.groupBy({
+            by: ['type'],
+            orderBy: { type: 'asc' },
+            where: {
+              userId,
+              account: { userId, currency },
+              type: { in: ['EXPENSE', 'INCOME'] },
+            },
+            _sum: { amount: true },
+          }),
+          this.prisma.loanInstallment.aggregate({
+            where: {
+              userId,
+              status: { not: 'PAID' },
+              loan: { userId, status: 'ACTIVE' },
+            },
+            _sum: { amount: true },
+          }),
+          this.prisma.debtRecord.groupBy({
+            by: ['type'],
+            orderBy: { type: 'asc' },
+            where: { userId },
+            _sum: { amount: true, settledAmount: true },
+          }),
+          this.prisma.asset.aggregate({
+            where: { userId },
+            _sum: { totalValue: true },
+          }),
+        ],
+        { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
       );
-    const payables = debts
-      .filter((item) => item.type === 'I_OWE')
-      .reduce(
-        (sum, item) => sum + Number(item.amount) - Number(item.settledAmount),
-        0,
+
+    const totalBalance = accounts._sum.currentBalance ?? new Prisma.Decimal(0);
+    const assetsValue = assets._sum.totalValue ?? new Prisma.Decimal(0);
+    const outstanding = (type: 'I_OWE' | 'OWES_ME') => {
+      const sums = debts.find((row) => row.type === type)?._sum;
+      return new Prisma.Decimal(sums?.amount ?? 0).minus(
+        sums?.settledAmount ?? 0,
       );
-    const assetsValue = assets.reduce(
-      (sum, item) => sum + Number(item.totalValue),
-      0,
-    );
+    };
+    const receivables = outstanding('OWES_ME');
+    const payables = outstanding('I_OWE');
 
     return {
-      موجودی_کل: totalBalance,
-      درآمد: income,
-      هزینه: expense,
-      اقساط_باقی‌مانده: installmentDue,
-      طلب: receivables,
-      بدهی: payables,
-      ارزش_دارایی: assetsValue,
-      ارزش_خالص: totalBalance + assetsValue + receivables - payables,
+      موجودی_کل: amount(totalBalance),
+      درآمد: amount(
+        transactions.find((row) => row.type === 'INCOME')?._sum?.amount ?? null,
+      ),
+      هزینه: amount(
+        transactions.find((row) => row.type === 'EXPENSE')?._sum?.amount ??
+          null,
+      ),
+      اقساط_باقی‌مانده: amount(loans._sum.amount),
+      طلب: amount(receivables),
+      بدهی: amount(payables),
+      ارزش_دارایی: amount(assetsValue),
+      ارزش_خالص: amount(
+        totalBalance.plus(assetsValue).plus(receivables).minus(payables),
+      ),
     };
   }
 
   async cashflow(userId: string) {
+    const currency = await this.currency(userId);
     const transactions = await this.prisma.transaction.findMany({
-      where: { userId },
+      where: { userId, account: { userId, currency } },
+      select: { date: true, type: true, amount: true },
       orderBy: { date: 'asc' },
     });
-
     return transactions.map((item) => ({
-      date: item.date,
-      type: item.type,
-      amount: Number(item.amount),
+      ...item,
+      amount: amount(item.amount),
     }));
   }
 
   async categories(userId: string) {
-    const transactions = await this.prisma.transaction.findMany({
-      where: { userId, categoryId: { not: null } },
-      include: { category: true },
+    const currency = await this.currency(userId);
+    const totals = await this.prisma.transaction.groupBy({
+      by: ['categoryId', 'type'],
+      where: { userId, category: { userId }, account: { userId, currency } },
+      _sum: { amount: true },
+      orderBy: { _sum: { amount: 'desc' } },
     });
-
-    const summary = new Map<
-      string,
-      { category: string; amount: number; type: string }
-    >();
-
-    for (const item of transactions) {
-      const key = item.categoryId!;
-      const previous = summary.get(key) ?? {
-        category: item.category?.name ?? 'بدون دسته‌بندی',
-        amount: 0,
-        type: item.type,
-      };
-      previous.amount += Number(item.amount);
-      summary.set(key, previous);
-    }
-
-    return Array.from(summary.values()).sort((a, b) => b.amount - a.amount);
+    const categories = await this.prisma.category.findMany({
+      where: { userId },
+      select: { id: true, name: true },
+    });
+    const names = new Map(categories.map((item) => [item.id, item.name]));
+    return totals.map((item) => ({
+      category: names.get(item.categoryId!) ?? 'بدون دسته‌بندی',
+      type: item.type,
+      amount: amount(item._sum.amount),
+    }));
   }
 }

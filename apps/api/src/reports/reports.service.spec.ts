@@ -1,40 +1,44 @@
-import { PrismaService } from '../prisma/prisma.service';
-import { ReportsService } from './reports.service';
-
-type FindMany = jest.Mock<Promise<unknown[]>, [unknown?]>;
+import { vi } from 'vitest';
+import { Prisma } from '@kifan/db';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { ReportsService } from './reports.service.js';
 
 function createPrismaMock() {
-  const findMany = (): FindMany => jest.fn<Promise<unknown[]>, [unknown?]>();
-
   return {
-    account: { findMany: findMany() },
-    transaction: { findMany: findMany() },
-    loanInstallment: { findMany: findMany() },
-    debtRecord: { findMany: findMany() },
-    asset: { findMany: findMany() },
+    $transaction: (queries: Promise<unknown>[]) => Promise.all(queries),
+    user: {
+      findUniqueOrThrow: vi
+        .fn()
+        .mockResolvedValue({ preferredCurrency: 'TOMAN' }),
+    },
+    account: { aggregate: vi.fn() },
+    transaction: { groupBy: vi.fn(), findMany: vi.fn() },
+    loanInstallment: { aggregate: vi.fn() },
+    debtRecord: { groupBy: vi.fn() },
+    asset: { aggregate: vi.fn() },
+    category: { findMany: vi.fn() },
   };
 }
-
 describe('ReportsService', () => {
   it('derives the financial overview from independently queried ledgers', async () => {
     const prisma = createPrismaMock();
-    prisma.account.findMany.mockResolvedValue([
-      { currentBalance: '1200000' },
-      { currentBalance: '-200000' },
+    prisma.account.aggregate.mockResolvedValue({
+      _sum: { currentBalance: new Prisma.Decimal(1000000) },
+    });
+    prisma.transaction.groupBy.mockResolvedValue([
+      { type: 'INCOME', _sum: { amount: '800000' } },
+      { type: 'EXPENSE', _sum: { amount: '250000' } },
     ]);
-    prisma.transaction.findMany.mockResolvedValue([
-      { type: 'INCOME', amount: '800000' },
-      { type: 'EXPENSE', amount: '250000' },
+    prisma.loanInstallment.aggregate.mockResolvedValue({
+      _sum: { amount: '300000' },
+    });
+    prisma.debtRecord.groupBy.mockResolvedValue([
+      { type: 'OWES_ME', _sum: { amount: '500000', settledAmount: '100000' } },
+      { type: 'I_OWE', _sum: { amount: '350000', settledAmount: '50000' } },
     ]);
-    prisma.loanInstallment.findMany.mockResolvedValue([
-      { status: 'PENDING', amount: '300000' },
-      { status: 'PAID', amount: '900000' },
-    ]);
-    prisma.debtRecord.findMany.mockResolvedValue([
-      { type: 'OWES_ME', amount: '500000', settledAmount: '100000' },
-      { type: 'I_OWE', amount: '350000', settledAmount: '50000' },
-    ]);
-    prisma.asset.findMany.mockResolvedValue([{ totalValue: '2000000' }]);
+    prisma.asset.aggregate.mockResolvedValue({
+      _sum: { totalValue: new Prisma.Decimal(2000000) },
+    });
     const service = new ReportsService(prisma as unknown as PrismaService);
 
     await expect(service.overview('user-1')).resolves.toEqual({
@@ -48,8 +52,9 @@ describe('ReportsService', () => {
       ارزش_خالص: 3100000,
     });
 
-    expect(prisma.account.findMany).toHaveBeenCalledWith({
-      where: { userId: 'user-1' },
+    expect(prisma.account.aggregate).toHaveBeenCalledWith({
+      where: { userId: 'user-1', currency: 'TOMAN' },
+      _sum: { currentBalance: true },
     });
   });
 
@@ -65,32 +70,24 @@ describe('ReportsService', () => {
       { date, type: 'EXPENSE', amount: 42000 },
     ]);
     expect(prisma.transaction.findMany).toHaveBeenCalledWith({
-      where: { userId: 'user-2' },
+      where: {
+        userId: 'user-2',
+        account: { userId: 'user-2', currency: 'TOMAN' },
+      },
+      select: { date: true, amount: true, type: true },
       orderBy: { date: 'asc' },
     });
   });
 
   it('groups category totals and returns the largest amount first', async () => {
     const prisma = createPrismaMock();
-    prisma.transaction.findMany.mockResolvedValue([
-      {
-        categoryId: 'food',
-        category: { name: 'خوراک' },
-        type: 'EXPENSE',
-        amount: '150000',
-      },
-      {
-        categoryId: 'food',
-        category: { name: 'خوراک' },
-        type: 'EXPENSE',
-        amount: '70000',
-      },
-      {
-        categoryId: 'salary',
-        category: { name: 'حقوق' },
-        type: 'INCOME',
-        amount: '2000000',
-      },
+    prisma.transaction.groupBy.mockResolvedValue([
+      { categoryId: 'salary', type: 'INCOME', _sum: { amount: '2000000' } },
+      { categoryId: 'food', type: 'EXPENSE', _sum: { amount: '220000' } },
+    ]);
+    prisma.category.findMany.mockResolvedValue([
+      { id: 'salary', name: 'حقوق' },
+      { id: 'food', name: 'خوراک' },
     ]);
     const service = new ReportsService(prisma as unknown as PrismaService);
 

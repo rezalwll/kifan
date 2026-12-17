@@ -1,9 +1,9 @@
-import { LoanStatus } from '@prisma/client';
+import { RequiredText, Amount } from '../../common/finance/validation.js';
+import { LoanStatus } from '@kifan/db';
 import {
   IsDateString,
   IsEnum,
   IsInt,
-  IsNumberString,
   IsOptional,
   IsString,
   Max,
@@ -11,19 +11,21 @@ import {
 } from 'class-validator';
 
 export class CreateLoanDto {
-  @IsString()
+  @RequiredText()
   name!: string;
 
-  @IsNumberString()
+  @Amount()
   principalAmount!: string;
 
-  @IsNumberString()
+  @Amount()
   installmentAmount!: string;
 
   @IsInt()
+  @Min(1)
+  @Max(1200)
   numberOfInstallments!: number;
 
-  @IsDateString()
+  @IsDateString({ strict: true })
   startDate!: string;
 
   @IsInt()
@@ -32,7 +34,7 @@ export class CreateLoanDto {
   monthlyDueDay!: number;
 
   @IsOptional()
-  @IsNumberString()
+  @Amount('rate')
   interestRate?: string;
 
   @IsOptional()

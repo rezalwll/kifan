@@ -1,7 +1,8 @@
+import { ConflictException } from '@nestjs/common';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreatePersonDto } from './dto/create-person.dto';
-import { UpdatePersonDto } from './dto/update-person.dto';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreatePersonDto } from './dto/create-person.dto.js';
+import { UpdatePersonDto } from './dto/update-person.dto.js';
 
 @Injectable()
 export class PeopleService {
@@ -28,12 +29,16 @@ export class PeopleService {
 
   async update(userId: string, id: string, dto: UpdatePersonDto) {
     await this.findOne(userId, id);
-    return this.prisma.person.update({ where: { id }, data: dto });
+    return this.prisma.person.update({ where: { id, userId }, data: dto });
   }
 
   async remove(userId: string, id: string) {
     await this.findOne(userId, id);
-    await this.prisma.person.delete({ where: { id } });
+    const result = await this.prisma.person.deleteMany({
+      where: { id, userId, debts: { none: {} } },
+    });
+    if (!result.count)
+      throw new ConflictException('این فرد سابقه بدهی یا طلب دارد');
     return { message: 'فرد با موفقیت حذف شد' };
   }
 }

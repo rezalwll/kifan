@@ -1,192 +1,162 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
-import { PrismaService } from '../prisma/prisma.service';
-import { LoginDto } from './dto/login.dto';
-import { RegisterDto } from './dto/register.dto';
-import type { CurrentUser } from '../common/interfaces/current-user.interface';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { LoginDto } from './dto/login.dto.js';
+import { RegisterDto } from './dto/register.dto.js';
+
+const profile = {
+  id: true,
+  fullName: true,
+  email: true,
+  preferredCurrency: true,
+} as const;
 
 @Injectable()
 export class AuthService {
+  private readonly refreshSecret =
+    process.env.JWT_REFRESH_SECRET ?? 'change-me-refresh';
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
   ) {}
 
   async register(dto: RegisterDto) {
-    const existing = await this.prisma.user.findUnique({
-      where: { email: dto.email.toLowerCase() },
-    });
-
-    if (existing) {
-      throw new UnauthorizedException('این ایمیل قبلا ثبت شده است');
+    const email = dto.email.toLowerCase();
+    if (
+      await this.prisma.user.findUnique({
+        where: { email },
+        select: { id: true },
+      })
+    ) {
+      throw new ConflictException('این ایمیل قبلا ثبت شده است');
     }
-
-    const passwordHash = await argon2.hash(dto.password);
     const user = await this.prisma.user.create({
       data: {
-        fullName: dto.fullName,
-        email: dto.email.toLowerCase(),
-        passwordHash,
+        fullName: dto.fullName.trim(),
+        email,
+        passwordHash: await argon2.hash(dto.password),
         preferredCurrency: dto.preferredCurrency,
-        settings: {
-          create: {
-            currency: dto.preferredCurrency,
-          },
-        },
+        settings: { create: { currency: dto.preferredCurrency } },
       },
+      select: profile,
     });
-
-    return this.issueTokens(
-      { sub: user.id, email: user.email },
-      {
-        id: user.id,
-        fullName: user.fullName,
-        email: user.email,
-        preferredCurrency: user.preferredCurrency,
-      },
-    );
+    return this.issueTokens(user);
   }
 
   async login(dto: LoginDto) {
-    const user = await this.prisma.user.findUnique({
+    const account = await this.prisma.user.findUnique({
       where: { email: dto.email.toLowerCase() },
+      select: { ...profile, passwordHash: true },
     });
-
-    if (!user || !(await argon2.verify(user.passwordHash, dto.password))) {
+    if (
+      !account ||
+      !(await argon2.verify(account.passwordHash, dto.password))
+    ) {
       throw new UnauthorizedException('ایمیل یا رمز عبور نادرست است');
     }
-
-    return this.issueTokens(
-      { sub: user.id, email: user.email },
-      {
-        id: user.id,
-        fullName: user.fullName,
-        email: user.email,
-        preferredCurrency: user.preferredCurrency,
-      },
-    );
+    const { id, email, fullName, preferredCurrency } = account;
+    return this.issueTokens({ id, email, fullName, preferredCurrency });
   }
 
   async refresh(refreshToken: string) {
-    const storedTokens = await this.prisma.refreshToken.findMany({
-      include: { user: true },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    const matched = await this.findMatchingRefreshToken(
-      storedTokens,
-      refreshToken,
-    );
-    if (!matched?.user) {
-      throw new UnauthorizedException('توکن تمدید معتبر نیست');
-    }
-
-    return this.issueTokens(
-      { sub: matched.user.id, email: matched.user.email },
-      {
-        id: matched.user.id,
-        fullName: matched.user.fullName,
-        email: matched.user.email,
-        preferredCurrency: matched.user.preferredCurrency,
-      },
-      matched.id,
-    );
+    const session = await this.session(refreshToken);
+    if (!session) throw new UnauthorizedException('نشست منقضی شده است');
+    return this.issueTokens(session.user, session.id);
   }
 
   async logout(refreshToken: string) {
-    const storedTokens = await this.prisma.refreshToken.findMany({
-      orderBy: { createdAt: 'desc' },
-    });
-    const matched = await this.findMatchingRefreshToken(
-      storedTokens,
-      refreshToken,
-    );
-
-    if (matched) {
-      await this.prisma.refreshToken.delete({ where: { id: matched.id } });
-    }
-
-    return {
-      message: 'خروج با موفقیت انجام شد',
-    };
+    const session = await this.session(refreshToken);
+    if (session)
+      await this.prisma.refreshToken.deleteMany({
+        where: { id: session.id, userId: session.user.id },
+      });
+    return { message: 'خروج با موفقیت انجام شد' };
   }
 
   async me(userId: string) {
-    const user = await this.prisma.user.findUniqueOrThrow({
+    const user = await this.prisma.user.findUnique({
       where: { id: userId },
+      select: profile,
     });
+    if (!user) throw new UnauthorizedException('نشست معتبر نیست');
+    return user;
+  }
 
-    return {
-      id: user.id,
-      fullName: user.fullName,
-      email: user.email,
-      preferredCurrency: user.preferredCurrency,
-    };
+  private async session(token: string) {
+    let claims: { sub: string; jti?: string };
+    try {
+      claims = await this.jwtService.verifyAsync(token, {
+        secret: this.refreshSecret,
+        algorithms: ['HS256'],
+      });
+    } catch {
+      return null;
+    }
+    if (!claims.sub || typeof claims.sub !== 'string') return null;
+
+    // Legacy sessions have no jti. Limit verification to this user's unexpired sessions.
+    const candidates = await this.prisma.refreshToken.findMany({
+      where: {
+        id: claims.jti,
+        userId: claims.sub,
+        expiresAt: { gt: new Date() },
+      },
+      select: { id: true, tokenHash: true, user: { select: profile } },
+    });
+    for (const session of candidates) {
+      if (await argon2.verify(session.tokenHash, token)) return session;
+    }
+    return null;
   }
 
   private async issueTokens(
-    payload: CurrentUser,
     user: {
       id: string;
-      fullName: string;
       email: string;
+      fullName: string;
       preferredCurrency: string;
     },
-    replaceTokenId?: string,
+    previousId?: string,
   ) {
+    const id = randomUUID();
+    const payload = { sub: user.id, email: user.email };
     const accessToken = await this.jwtService.signAsync(payload, {
-      secret: process.env.JWT_ACCESS_SECRET ?? 'change-me-access',
-      expiresIn: '1d',
+      jwtid: randomUUID(),
     });
     const refreshToken = await this.jwtService.signAsync(payload, {
-      secret: process.env.JWT_REFRESH_SECRET ?? 'change-me-refresh',
+      secret: this.refreshSecret,
       expiresIn: '30d',
+      jwtid: id,
     });
-
-    if (replaceTokenId) {
-      await this.prisma.refreshToken.delete({ where: { id: replaceTokenId } });
-    }
-
-    await this.prisma.refreshToken.create({
-      data: {
-        userId: user.id,
-        tokenHash: await argon2.hash(refreshToken),
-        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-      },
+    const tokenHash = await argon2.hash(refreshToken);
+    await this.prisma.$transaction(async (tx) => {
+      if (previousId) {
+        const result = await tx.refreshToken.deleteMany({
+          where: {
+            id: previousId,
+            userId: user.id,
+            expiresAt: { gt: new Date() },
+          },
+        });
+        if (result.count !== 1)
+          throw new UnauthorizedException('نشست معتبر نیست');
+      }
+      await tx.refreshToken.create({
+        data: {
+          id,
+          userId: user.id,
+          tokenHash,
+          expiresAt: new Date(Date.now() + 30 * 86400000),
+        },
+      });
     });
-
-    return {
-      accessToken,
-      refreshToken,
-      user,
-    };
-  }
-
-  private async findMatchingRefreshToken(
-    tokens: Array<{
-      id: string;
-      tokenHash: string;
-      expiresAt: Date;
-      user?: {
-        id: string;
-        fullName: string;
-        email: string;
-        preferredCurrency: string;
-      };
-    }>,
-    refreshToken: string,
-  ) {
-    for (const token of tokens) {
-      if (token.expiresAt < new Date()) {
-        continue;
-      }
-
-      if (await argon2.verify(token.tokenHash, refreshToken)) {
-        return token;
-      }
-    }
-
-    return null;
+    return { accessToken, refreshToken, user };
   }
 }

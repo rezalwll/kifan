@@ -2,5 +2,11 @@
   "name": "@kifan/types",
   "version": "0.1.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit --strict --skipLibCheck --target es2023 src/index.ts"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  }
 }

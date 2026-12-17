@@ -6,13 +6,23 @@ import { useAuth } from "./auth-provider";
 
 export function ProtectedPage({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { accessToken, loading } = useAuth();
+  const { accessToken, loading, error, logout } = useAuth();
 
   useEffect(() => {
-    if (!loading && !accessToken) {
+    if (!loading && !accessToken && !error) {
       router.replace("/login");
     }
-  }, [accessToken, loading, router]);
+  }, [accessToken, loading, error, router]);
+
+  if (error) {
+    return (
+      <main className="m-auto p-6 text-center">
+        <p role="alert">{error}</p>
+        <button className="m-4 underline" onClick={() => location.reload()}>تلاش دوباره</button>
+        <button className="m-4 underline" onClick={logout}>خروج</button>
+      </main>
+    );
+  }
 
   if (loading || !accessToken) {
     return (

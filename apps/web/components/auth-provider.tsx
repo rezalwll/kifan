@@ -1,93 +1,138 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
-import { api, type AuthResponse } from "../lib/api";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { api, ApiError, onUnauthorized, type AuthResponse } from "../lib/api";
 
 type AuthState = {
   user: AuthResponse["user"] | null;
   accessToken: string | null;
   refreshToken: string | null;
   loading: boolean;
+  error: string | null;
   setSession: (session: AuthResponse | null) => void;
   logout: () => void;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
-
 const STORAGE_KEY = "kifan-auth";
 
+function readSession(): AuthResponse | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const value = JSON.parse(raw);
+    if (typeof value?.accessToken === "string" && value.accessToken &&
+        typeof value.refreshToken === "string" && value.refreshToken) return value;
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // A private browsing context may disallow storage.
+  }
+  return null;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthResponse["user"] | null>(null);
-  const [accessToken, setAccessToken] = useState<string | null>(null);
-  const [refreshToken, setRefreshToken] = useState<string | null>(null);
+  const [session, setCurrent] = useState<AuthResponse | null>(null);
+  const current = useRef<AuthResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const setSession = useCallback((next: AuthResponse | null) => {
+    current.current = next;
+    setCurrent(next);
+    setLoading(false);
+    setError(null);
+    try {
+      if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      else localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Continue with the in-memory session.
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
-    queueMicrotask(() => {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        if (active) setLoading(false);
-        return;
-      }
+    let pending: Promise<string | null> | undefined;
 
-      try {
-        const parsed = JSON.parse(raw) as {
-          accessToken: string;
-          refreshToken: string;
-          user: AuthResponse["user"];
-        };
-        if (!parsed.accessToken || !parsed.refreshToken) throw new Error("invalid stored session");
-        if (active) {
-          setAccessToken(parsed.accessToken);
-          setRefreshToken(parsed.refreshToken);
-        }
-        void api
-          .me(parsed.accessToken)
-          .then((nextUser) => { if (active) setUser(nextUser); })
-          .catch(() => { window.localStorage.removeItem(STORAGE_KEY); })
-          .finally(() => { if (active) setLoading(false); });
-      } catch {
-        window.localStorage.removeItem(STORAGE_KEY);
-        if (active) setLoading(false);
+    function renew(token: string): Promise<string | null> {
+      const previous = current.current;
+      if (!previous || previous.accessToken !== token) return Promise.resolve(null);
+      if (!pending) {
+        pending = api.refresh(previous.refreshToken).then((next) => {
+          if (!active || current.current !== previous) return null;
+          setSession(next);
+          return next.accessToken;
+        }).catch((failure) => {
+          if (active && current.current === previous && failure instanceof ApiError && failure.status === 401) {
+            setSession(null);
+          }
+          throw failure;
+        }).finally(() => { pending = undefined; });
       }
-    });
-    return () => { active = false; };
-  }, []);
-
-  const setSession = (session: AuthResponse | null) => {
-    if (!session) {
-      setUser(null);
-      setAccessToken(null);
-      setRefreshToken(null);
-      window.localStorage.removeItem(STORAGE_KEY);
-      return;
+      return pending;
     }
 
-    setUser(session.user);
-    setAccessToken(session.accessToken);
-    setRefreshToken(session.refreshToken);
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        accessToken: session.accessToken,
-        refreshToken: session.refreshToken,
-        user: session.user,
-      }),
-    );
-  };
+    async function hydrate() {
+      if (!active) return;
+      const stored = readSession();
+      current.current = stored;
+      if (!stored) {
+        setCurrent(null);
+        setError(null);
+        setLoading(false);
+        return;
+      }
+      try {
+        const user = await api.me(stored.accessToken).catch(async (failure) => {
+          if (!(failure instanceof ApiError) || failure.status !== 401) throw failure;
+          if (active && current.current === stored) await renew(stored.accessToken);
+          return null;
+        });
+        if (user && active && current.current === stored) {
+          current.current = { ...stored, user };
+          setCurrent(current.current);
+          setLoading(false);
+          setError(null);
+        }
+      } catch {
+        if (active && current.current === stored) {
+          setCurrent(null);
+          setError("بررسی حساب ممکن نشد. اتصال به سرور رو بررسی کن.");
+        }
+      } finally {
+        if (active && current.current === stored) setLoading(false);
+      }
+    }
+
+    const unsubscribe = onUnauthorized(renew);
+    function sync(event: StorageEvent) {
+      if (event.key === STORAGE_KEY || event.key === null) {
+        setLoading(true);
+        setCurrent(null);
+        void hydrate();
+      }
+    }
+    window.addEventListener("storage", sync);
+    queueMicrotask(hydrate);
+    return () => {
+      active = false;
+      unsubscribe();
+      window.removeEventListener("storage", sync);
+    };
+  }, [setSession]);
+
+  function logout() {
+    const refresh = current.current?.refreshToken;
+    setSession(null);
+    if (refresh) void api.logout(refresh).catch(() => undefined);
+  }
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        accessToken,
-        refreshToken,
-        loading,
-        setSession,
-        logout: () => setSession(null),
-      }}
-    >
+    <AuthContext.Provider value={{
+      user: session?.user ?? null,
+      accessToken: session?.accessToken ?? null,
+      refreshToken: session?.refreshToken ?? null,
+      loading, error, setSession, logout,
+    }}>
       {children}
     </AuthContext.Provider>
   );
@@ -95,8 +140,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("AuthProvider پیدا نشد");
-  }
+  if (!context) throw new Error("AuthProvider پیدا نشد");
   return context;
 }

@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
-import { GoalsController } from './goals.controller';
-import { GoalsService } from './goals.service';
+import { GoalsController } from './goals.controller.js';
+import { GoalsService } from './goals.service.js';
 
 @Module({
   controllers: [GoalsController],

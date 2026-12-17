@@ -37,7 +37,7 @@ export default function LoginPage() {
       <section className="glass w-full max-w-md rounded-[2rem] p-6 sm:p-8">
         <div className="mb-8 flex items-center gap-4">
           <Image
-            src="/brand/keyfan-wallet.png"
+            src="/brand/kifan-192.png"
             preload
             alt="لوگوی کیفان"
             width={56}

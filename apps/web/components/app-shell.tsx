@@ -37,7 +37,7 @@ export function AppShell({
         </div>
         <button
           onClick={logout}
-          className="rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 text-sm font-bold"
+          className="rounded-2xl border border-[var(--line)] bg-[var(--card)] px-4 py-3 text-sm font-bold"
         >
           خروج
         </button>
@@ -48,10 +48,11 @@ export function AppShell({
           <Link
             key={item.href}
             href={item.href}
+            aria-current={pathname === item.href ? "page" : undefined}
             className={`rounded-2xl px-4 py-3 text-sm font-bold transition ${
               pathname === item.href
                 ? "bg-[var(--brand)] text-white"
-                : "bg-white/60 text-[var(--foreground)]"
+                : "bg-[var(--card)] text-[var(--foreground)]"
             }`}
           >
             {item.label}
@@ -59,7 +60,7 @@ export function AppShell({
         ))}
       </nav>
 
-      {children}
+      <main>{children}</main>
     </div>
   );
 }

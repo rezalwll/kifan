@@ -40,15 +40,32 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-vazirmatn), sans-serif;
+  font-family: "Vazirmatn Variable", Tahoma, sans-serif;
   background-image:
     radial-gradient(circle at top, rgba(18, 184, 134, 0.16), transparent 28%),
     radial-gradient(circle at right, rgba(216, 178, 90, 0.18), transparent 20%);
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+.glass :is(input, select, button, a):focus-visible {
+  outline: 3px solid var(--brand-2);
+  outline-offset: 3px;
+}
+
+.glass :is(input, select) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  .glass :is(input, select) {
+    color: #0d2f28;
+    background: #e6f4f0;
+  }
+  .glass [role="alert"] { color: #ffb6b6; }
 }
 
 .glass {

@@ -1,7 +1,11 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreateAccountDto } from './dto/create-account.dto';
-import { UpdateAccountDto } from './dto/update-account.dto';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreateAccountDto } from './dto/create-account.dto.js';
+import { UpdateAccountDto } from './dto/update-account.dto.js';
 
 @Injectable()
 export class AccountsService {
@@ -24,7 +28,7 @@ export class AccountsService {
     return account;
   }
 
-  create(userId: string, dto: CreateAccountDto) {
+  async create(userId: string, dto: CreateAccountDto) {
     return this.prisma.account.create({
       data: {
         userId,
@@ -32,7 +36,14 @@ export class AccountsService {
         type: dto.type,
         initialBalance: dto.initialBalance,
         currentBalance: dto.initialBalance,
-        currency: dto.currency,
+        currency:
+          dto.currency ??
+          (
+            await this.prisma.user.findUniqueOrThrow({
+              where: { id: userId },
+              select: { preferredCurrency: true },
+            })
+          ).preferredCurrency,
         color: dto.color,
         icon: dto.icon,
         isActive: dto.isActive ?? true,
@@ -41,18 +52,35 @@ export class AccountsService {
   }
 
   async update(userId: string, id: string, dto: UpdateAccountDto) {
-    await this.findOne(userId, id);
+    const existing = await this.findOne(userId, id);
     return this.prisma.account.update({
-      where: { id },
+      where: { id, userId, initialBalance: existing.initialBalance },
       data: dto.initialBalance
-        ? { ...dto, currentBalance: dto.initialBalance }
+        ? {
+            ...dto,
+            currentBalance: {
+              decrement: existing.initialBalance.minus(dto.initialBalance),
+            },
+          }
         : dto,
     });
   }
 
   async remove(userId: string, id: string) {
     await this.findOne(userId, id);
-    await this.prisma.account.delete({ where: { id } });
+    const result = await this.prisma.account.deleteMany({
+      where: {
+        id,
+        userId,
+        transactions: { none: {} },
+        transfersTo: { none: {} },
+        recurringRules: { none: {} },
+        loans: { none: {} },
+        goals: { none: {} },
+      },
+    });
+    if (!result.count)
+      throw new ConflictException('حساب هنوز به سوابق مالی متصل است');
     return { message: 'حساب با موفقیت حذف شد' };
   }
 }

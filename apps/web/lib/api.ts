@@ -1,7 +1,8 @@
 "use client";
 
-export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api";
+const publicUrl = process.env.NEXT_PUBLIC_API_URL;
+export const API_URL = publicUrl && !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/)/.test(publicUrl)
+  ? publicUrl.replace(/\/$/, "") : "/api";
 
 export type AuthResponse = {
   accessToken: string;
@@ -10,24 +11,49 @@ export type AuthResponse = {
     id: string;
     fullName: string;
     email: string;
-    preferredCurrency: string;
+    preferredCurrency: "TOMAN" | "RIAL";
   };
 };
+
+export class ApiError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+type Renew = (expiredToken: string) => Promise<string | null>;
+let renew: Renew | undefined;
+
+export function onUnauthorized(handler: Renew) {
+  renew = handler;
+  return () => { if (renew === handler) renew = undefined; };
+}
 
 async function request<T>(
   path: string,
   options: RequestInit = {},
   token?: string,
+  allowRefresh = true,
 ): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
-      "Content-Type": "application/json",
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers ?? {}),
     },
     cache: "no-store",
+  }).catch(() => {
+    throw new ApiError(0, "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.");
   });
+
+  if (response.status === 401 && token && allowRefresh && renew) {
+    const next = await renew(token);
+    if (next && (!options.method || options.method === "GET")) {
+      return request<T>(path, options, next, false);
+    }
+    if (next) throw new ApiError(401, "نشست تمدید شد. دوباره ثبت کنید.");
+  }
 
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as
@@ -36,7 +62,7 @@ async function request<T>(
     const message = Array.isArray(payload?.message)
       ? payload?.message.join("، ")
       : payload?.message ?? "درخواست با خطا روبه‌رو شد";
-    throw new Error(message);
+    throw new ApiError(response.status, message);
   }
 
   return response.json() as Promise<T>;
@@ -60,11 +86,21 @@ export const api = {
       body: JSON.stringify(body),
     });
   },
+  refresh(refreshToken: string) {
+    return request<AuthResponse>("/auth/refresh", {
+      method: "POST", body: JSON.stringify({ refreshToken }),
+    });
+  },
+  logout(refreshToken: string) {
+    return request("/auth/logout", {
+      method: "POST", body: JSON.stringify({ refreshToken }), keepalive: true,
+    });
+  },
   me(token: string) {
-    return request<AuthResponse["user"]>("/auth/me", {}, token);
+    return request<AuthResponse["user"]>("/auth/me", {}, token, false);
   },
   overview(token: string) {
-    return request<Record<string, number>>("/reports/overview", {}, token);
+    return request<Record<string, number | string>>("/reports/overview", {}, token);
   },
   categories(token: string) {
     return request<Array<Record<string, unknown>>>("/categories", {}, token);

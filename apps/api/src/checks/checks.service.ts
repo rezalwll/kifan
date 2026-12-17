@@ -1,7 +1,8 @@
+import { ownedPerson } from '../common/finance/relations.js';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreateCheckDto } from './dto/create-check.dto';
-import { UpdateCheckDto } from './dto/update-check.dto';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreateCheckDto } from './dto/create-check.dto.js';
+import { UpdateCheckDto } from './dto/update-check.dto.js';
 
 @Injectable()
 export class ChecksService {
@@ -21,7 +22,8 @@ export class ChecksService {
     return record;
   }
 
-  create(userId: string, dto: CreateCheckDto) {
+  async create(userId: string, dto: CreateCheckDto) {
+    await ownedPerson(this.prisma, userId, dto.personId);
     return this.prisma.check.create({
       data: {
         userId,
@@ -38,9 +40,10 @@ export class ChecksService {
   }
 
   async update(userId: string, id: string, dto: UpdateCheckDto) {
+    await ownedPerson(this.prisma, userId, dto.personId);
     await this.findOne(userId, id);
     return this.prisma.check.update({
-      where: { id },
+      where: { id, userId },
       data: {
         ...dto,
         dueDate: dto.dueDate ? new Date(dto.dueDate) : undefined,
@@ -50,7 +53,7 @@ export class ChecksService {
 
   async remove(userId: string, id: string) {
     await this.findOne(userId, id);
-    await this.prisma.check.delete({ where: { id } });
+    await this.prisma.check.delete({ where: { id, userId } });
     return { message: 'چک حذف شد' };
   }
 }

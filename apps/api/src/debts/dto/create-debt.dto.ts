@@ -1,24 +1,19 @@
-import { DebtStatus, DebtType } from '@prisma/client';
-import {
-  IsDateString,
-  IsEnum,
-  IsNumberString,
-  IsOptional,
-  IsString,
-} from 'class-validator';
+import { RequiredText, Amount } from '../../common/finance/validation.js';
+import { DebtStatus, DebtType } from '@kifan/db';
+import { IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
 
 export class CreateDebtDto {
-  @IsString()
+  @RequiredText()
   personId!: string;
 
   @IsEnum(DebtType)
   type!: DebtType;
 
-  @IsNumberString()
+  @Amount()
   amount!: string;
 
   @IsOptional()
-  @IsDateString()
+  @IsDateString({ strict: true })
   dueDate?: string;
 
   @IsOptional()
@@ -26,7 +21,7 @@ export class CreateDebtDto {
   status?: DebtStatus;
 
   @IsOptional()
-  @IsNumberString()
+  @Amount('nonnegative')
   settledAmount?: string;
 
   @IsOptional()

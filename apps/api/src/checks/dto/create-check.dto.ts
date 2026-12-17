@@ -1,30 +1,25 @@
-import { CheckStatus, CheckType } from '@prisma/client';
-import {
-  IsDateString,
-  IsEnum,
-  IsNumberString,
-  IsOptional,
-  IsString,
-} from 'class-validator';
+import { RequiredText, Amount } from '../../common/finance/validation.js';
+import { CheckStatus, CheckType } from '@kifan/db';
+import { IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
 
 export class CreateCheckDto {
   @IsEnum(CheckType)
   type!: CheckType;
 
-  @IsNumberString()
+  @Amount()
   amount!: string;
 
-  @IsString()
+  @RequiredText()
   checkNumber!: string;
 
-  @IsString()
+  @RequiredText()
   bankName!: string;
 
   @IsOptional()
   @IsString()
   personId?: string;
 
-  @IsDateString()
+  @IsDateString({ strict: true })
   dueDate!: string;
 
   @IsOptional()

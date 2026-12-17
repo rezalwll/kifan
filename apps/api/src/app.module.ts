@@ -1,24 +1,27 @@
-import { AssetsModule } from './assets/assets.module';
+import { AssetsModule } from './assets/assets.module.js';
 import { Module } from '@nestjs/common';
-import { ChecksModule } from './checks/checks.module';
+import { ChecksModule } from './checks/checks.module.js';
 import { ConfigModule } from '@nestjs/config';
-import { DebtsModule } from './debts/debts.module';
-import { GoalsModule } from './goals/goals.module';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { AccountsModule } from './accounts/accounts.module';
-import { AuthModule } from './auth/auth.module';
-import { CategoriesModule } from './categories/categories.module';
-import { HealthModule } from './health/health.module';
-import { LoansModule } from './loans/loans.module';
-import { PeopleModule } from './people/people.module';
-import { PrismaModule } from './prisma/prisma.module';
-import { ReportsModule } from './reports/reports.module';
-import { TransactionsModule } from './transactions/transactions.module';
+import { DebtsModule } from './debts/debts.module.js';
+import { GoalsModule } from './goals/goals.module.js';
+import { AppController } from './app.controller.js';
+import { AppService } from './app.service.js';
+import { AccountsModule } from './accounts/accounts.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import { CategoriesModule } from './categories/categories.module.js';
+import { HealthModule } from './health/health.module.js';
+import { LoansModule } from './loans/loans.module.js';
+import { PeopleModule } from './people/people.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
+import { ReportsModule } from './reports/reports.module.js';
+import { TransactionsModule } from './transactions/transactions.module.js';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: ['.env', '../../.env'],
+    }),
     PrismaModule,
     AuthModule,
     HealthModule,

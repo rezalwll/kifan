@@ -5,7 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import type { CurrentUser } from '../interfaces/current-user.interface';
+import type { CurrentUser } from '../interfaces/current-user.interface.js';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -16,7 +16,9 @@ export class JwtAuthGuard implements CanActivate {
       headers: { authorization?: string };
       user?: CurrentUser;
     }>();
-    const token = request.headers.authorization?.replace('Bearer ', '');
+    const token = /^Bearer +([^ ]+)$/i.exec(
+      request.headers.authorization ?? '',
+    )?.[1];
 
     if (!token) {
       throw new UnauthorizedException('نشست کاربر معتبر نیست');
@@ -24,8 +26,10 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       request.user = this.jwtService.verify<CurrentUser>(token, {
-        secret: process.env.JWT_ACCESS_SECRET ?? 'change-me-access',
+        algorithms: ['HS256'],
       });
+      if (!request.user.sub || typeof request.user.sub !== 'string')
+        throw new UnauthorizedException();
       return true;
     } catch {
       throw new UnauthorizedException('توکن دسترسی معتبر نیست');

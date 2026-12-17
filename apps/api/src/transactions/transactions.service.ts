@@ -3,10 +3,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, TransactionType } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreateTransactionDto } from './dto/create-transaction.dto';
-import { UpdateTransactionDto } from './dto/update-transaction.dto';
+import { Prisma, TransactionType, type Transaction } from '@kifan/db';
+import { ownedAccount, ownedPerson } from '../common/finance/relations.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreateTransactionDto } from './dto/create-transaction.dto.js';
+import { UpdateTransactionDto } from './dto/update-transaction.dto.js';
+
+const relations = {
+  account: true,
+  toAccount: true,
+  category: true,
+  person: true,
+};
 
 @Injectable()
 export class TransactionsService {
@@ -15,12 +23,7 @@ export class TransactionsService {
   findAll(userId: string) {
     return this.prisma.transaction.findMany({
       where: { userId },
-      include: {
-        account: true,
-        toAccount: true,
-        category: true,
-        person: true,
-      },
+      include: relations,
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
     });
   }
@@ -28,201 +31,131 @@ export class TransactionsService {
   async findOne(userId: string, id: string) {
     const transaction = await this.prisma.transaction.findFirst({
       where: { id, userId },
-      include: {
-        account: true,
-        toAccount: true,
-        category: true,
-        person: true,
-      },
+      include: relations,
     });
-
-    if (!transaction) {
-      throw new NotFoundException('تراکنش موردنظر پیدا نشد');
-    }
-
+    if (!transaction) throw new NotFoundException('تراکنش موردنظر پیدا نشد');
     return transaction;
   }
 
-  async create(userId: string, dto: CreateTransactionDto) {
-    await this.ensureAccounts(userId, dto.accountId, dto.toAccountId, dto.type);
-
+  create(userId: string, dto: CreateTransactionDto) {
     return this.prisma.$transaction(async (tx) => {
-      const transaction = await tx.transaction.create({
+      await this.validateLinks(tx, userId, dto);
+      const entry = await tx.transaction.create({
         data: {
+          ...dto,
           userId,
-          type: dto.type,
-          amount: dto.amount,
           date: new Date(dto.date),
-          accountId: dto.accountId,
-          toAccountId: dto.toAccountId,
-          categoryId: dto.categoryId,
-          personId: dto.personId,
-          description: dto.description,
-          notes: dto.notes,
           tags: dto.tags ?? [],
         },
       });
-
-      await this.applyAccountEffect(
-        tx,
-        dto.type,
-        dto.accountId,
-        dto.amount,
-        dto.toAccountId,
-      );
-      return transaction;
+      await this.post(tx, entry, 1);
+      return entry;
     });
   }
 
-  async update(userId: string, id: string, dto: UpdateTransactionDto) {
-    const existing = await this.findOne(userId, id);
-    const nextType = dto.type ?? existing.type;
-    const nextAccountId = dto.accountId ?? existing.accountId;
-    const nextToAccountId =
-      dto.toAccountId ?? existing.toAccountId ?? undefined;
-    const nextAmount = dto.amount ?? existing.amount.toString();
-
-    await this.ensureAccounts(userId, nextAccountId, nextToAccountId, nextType);
-
-    return this.prisma.$transaction(async (tx) => {
-      await this.revertAccountEffect(
-        tx,
-        existing.type,
-        existing.accountId,
-        existing.amount.toString(),
-        existing.toAccountId ?? undefined,
-      );
-
-      const updated = await tx.transaction.update({
-        where: { id },
-        data: {
-          ...dto,
-          date: dto.date ? new Date(dto.date) : undefined,
-          tags: dto.tags,
-        },
-      });
-
-      await this.applyAccountEffect(
-        tx,
-        nextType,
-        nextAccountId,
-        nextAmount,
-        nextToAccountId,
-      );
-      return updated;
-    });
-  }
-
-  async remove(userId: string, id: string) {
-    const existing = await this.findOne(userId, id);
-
-    await this.prisma.$transaction(async (tx) => {
-      await this.revertAccountEffect(
-        tx,
-        existing.type,
-        existing.accountId,
-        existing.amount.toString(),
-        existing.toAccountId ?? undefined,
-      );
-      await tx.transaction.delete({ where: { id } });
-    });
-
-    return { message: 'تراکنش با موفقیت حذف شد' };
-  }
-
-  private async ensureAccounts(
-    userId: string,
-    accountId: string,
-    toAccountId: string | undefined,
-    type: TransactionType,
-  ) {
-    const account = await this.prisma.account.findFirst({
-      where: { id: accountId, userId },
-    });
-    if (!account) {
-      throw new BadRequestException('حساب اصلی معتبر نیست');
-    }
-
-    if (type === TransactionType.TRANSFER) {
-      if (!toAccountId) {
-        throw new BadRequestException('برای انتقال باید حساب مقصد انتخاب شود');
-      }
-
-      const target = await this.prisma.account.findFirst({
-        where: { id: toAccountId, userId },
-      });
-      if (!target) {
-        throw new BadRequestException('حساب مقصد معتبر نیست');
-      }
-    }
-  }
-
-  private async applyAccountEffect(
-    tx: Prisma.TransactionClient,
-    type: TransactionType,
-    accountId: string,
-    amount: string,
-    toAccountId?: string,
-  ) {
-    const value = Number(amount);
-
-    if (type === TransactionType.INCOME) {
-      await tx.account.update({
-        where: { id: accountId },
-        data: { currentBalance: { increment: value } },
-      });
-      return;
-    }
-
-    if (type === TransactionType.EXPENSE) {
-      await tx.account.update({
-        where: { id: accountId },
-        data: { currentBalance: { decrement: value } },
-      });
-      return;
-    }
-
-    await tx.account.update({
-      where: { id: accountId },
-      data: { currentBalance: { decrement: value } },
-    });
-    if (toAccountId) {
-      await tx.account.update({
-        where: { id: toAccountId },
-        data: { currentBalance: { increment: value } },
-      });
-    }
-  }
-
-  private async revertAccountEffect(
-    tx: Prisma.TransactionClient,
-    type: TransactionType,
-    accountId: string,
-    amount: string,
-    toAccountId?: string,
-  ) {
-    const inverseType =
-      type === TransactionType.INCOME
-        ? TransactionType.EXPENSE
-        : type === TransactionType.EXPENSE
-          ? TransactionType.INCOME
-          : TransactionType.TRANSFER;
-
-    if (type === TransactionType.TRANSFER) {
-      const value = Number(amount);
-      await tx.account.update({
-        where: { id: accountId },
-        data: { currentBalance: { increment: value } },
-      });
-      if (toAccountId) {
-        await tx.account.update({
-          where: { id: toAccountId },
-          data: { currentBalance: { decrement: value } },
+  update(userId: string, id: string, dto: UpdateTransactionDto) {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const existing = await tx.transaction.findFirst({
+          where: { id, userId },
         });
-      }
-      return;
-    }
+        if (!existing) throw new NotFoundException('تراکنش موردنظر پیدا نشد');
+        const type = dto.type ?? existing.type;
+        const toAccountId =
+          dto.toAccountId === undefined && type === 'TRANSFER'
+            ? existing.toAccountId
+            : (dto.toAccountId ?? null);
+        const categoryId =
+          dto.categoryId === undefined && type === existing.type
+            ? existing.categoryId
+            : (dto.categoryId ?? null);
+        await this.validateLinks(tx, userId, {
+          ...existing,
+          ...dto,
+          type,
+          toAccountId,
+          categoryId,
+        });
 
-    await this.applyAccountEffect(tx, inverseType, accountId, amount);
+        // Match the version we read so concurrent edits cannot reverse the same posting twice.
+        const updated = await tx.transaction.update({
+          where: { id, userId, updatedAt: existing.updatedAt },
+          data: {
+            ...dto,
+            toAccountId,
+            categoryId,
+            date: dto.date ? new Date(dto.date) : undefined,
+          },
+        });
+        await this.post(tx, existing, -1);
+        await this.post(tx, updated, 1);
+        return updated;
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+  }
+
+  remove(userId: string, id: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.transaction.delete({ where: { id, userId } });
+      await this.post(tx, existing, -1);
+      return { message: 'تراکنش با موفقیت حذف شد' };
+    });
+  }
+
+  private async validateLinks(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    entry: {
+      type: TransactionType;
+      accountId: string;
+      toAccountId?: string | null;
+      categoryId?: string | null;
+      personId?: string | null;
+    },
+  ) {
+    const { type, accountId, toAccountId, categoryId, personId } = entry;
+    const source = await ownedAccount(tx, userId, accountId);
+    if (type === 'TRANSFER') {
+      if (!toAccountId || accountId === toAccountId)
+        throw new BadRequestException('برای انتقال دو حساب متفاوت انتخاب کنید');
+      const target = await ownedAccount(tx, userId, toAccountId);
+      if (source.currency !== target.currency)
+        throw new BadRequestException('واحد پول دو حساب باید یکسان باشد');
+    } else if (toAccountId != null)
+      throw new BadRequestException('حساب مقصد فقط برای انتقال معتبر است');
+    if (categoryId != null) {
+      const category = await tx.category.findFirst({
+        where: { id: categoryId, userId },
+        select: { type: true },
+      });
+      if (!category) throw new NotFoundException('دسته‌بندی پیدا نشد');
+      if (category.type !== type)
+        throw new BadRequestException('نوع دسته‌بندی با تراکنش هماهنگ نیست');
+    }
+    await ownedPerson(tx, userId, personId);
+  }
+
+  private async post(
+    tx: Prisma.TransactionClient,
+    entry: Transaction,
+    direction: 1 | -1,
+  ) {
+    const { type, userId, accountId, toAccountId, amount } = entry;
+    const value = amount.times(direction);
+    await tx.account.update({
+      where: { id: accountId, userId },
+      data: {
+        currentBalance: {
+          increment: type === 'INCOME' ? value : value.negated(),
+        },
+      },
+    });
+    if (type === 'TRANSFER' && toAccountId) {
+      await tx.account.update({
+        where: { id: toAccountId, userId },
+        data: { currentBalance: { increment: value } },
+      });
+    }
   }
 }

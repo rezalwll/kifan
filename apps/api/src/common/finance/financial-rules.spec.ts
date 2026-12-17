@@ -6,7 +6,7 @@ import {
   classifyDueDate,
   reserveMonths,
   roundToMinorUnit,
-} from './financial-rules';
+} from './financial-rules.js';
 
 type Scenario =
   | { kind: 'rounding'; amount: number; minorUnit: number; expected: number }
@@ -37,7 +37,7 @@ type Scenario =
       expected: number;
     };
 
-const fixtureRoot = join(__dirname, 'fixtures');
+const fixtureRoot = join(import.meta.dirname, 'fixtures');
 const fixtures = readdirSync(fixtureRoot, { recursive: true })
   .filter(
     (path): path is string =>
@@ -85,4 +85,10 @@ describe('reviewed financial policy scenarios', () => {
         );
     }
   });
+});
+
+it('rejects invalid calendar dates and non-finite amounts', () => {
+  expect(() => classifyDueDate('2026-02-28', '2026-02-29')).toThrow();
+  expect(() => classifyBudget(100, NaN)).toThrow();
+  expect(() => reserveMonths(Infinity, 100)).toThrow();
 });

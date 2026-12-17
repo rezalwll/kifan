@@ -11,33 +11,28 @@ import {
   GoalStatus,
   LoanStatus,
   PrismaClient,
+  databaseAdapter,
+  InstallmentStatus,
+  type Prisma,
   TransactionType,
-} from "@prisma/client";
+} from "../src/index.js";
 
-const prisma = new PrismaClient();
+const client = new PrismaClient({ adapter: databaseAdapter() });
 
-async function main() {
-  await prisma.refreshToken.deleteMany();
-  await prisma.transaction.deleteMany();
-  await prisma.budget.deleteMany();
-  await prisma.loanInstallment.deleteMany();
-  await prisma.loan.deleteMany();
-  await prisma.debtRecord.deleteMany();
-  await prisma.check.deleteMany();
-  await prisma.asset.deleteMany();
-  await prisma.goal.deleteMany();
-  await prisma.recurringRule.deleteMany();
-  await prisma.category.deleteMany();
-  await prisma.account.deleteMany();
-  await prisma.person.deleteMany();
-  await prisma.settings.deleteMany();
-  await prisma.user.deleteMany();
+async function main(prisma: Prisma.TransactionClient) {
+  const email = "demo@keyfan.app";
+  if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
+    console.log("The demo user already exists. Existing data was preserved.");
+    return;
+  }
+  const password = process.env.KIFAN_DEMO_PASSWORD;
+  if (!password || password.length < 8) throw new Error("Set KIFAN_DEMO_PASSWORD before seeding demo data.");
 
   const user = await prisma.user.create({
     data: {
       fullName: "کاربر نمونه",
-      email: "demo@keyfan.app",
-      passwordHash: await argon2.hash("Password123!"),
+      email,
+      passwordHash: await argon2.hash(password),
       preferredCurrency: Currency.TOMAN,
       settings: {
         create: {
@@ -54,7 +49,7 @@ async function main() {
         name: "کیف پول روزانه",
         type: AccountType.WALLET,
         initialBalance: 3500000,
-        currentBalance: 3500000,
+        currentBalance: 950000,
         currency: Currency.TOMAN,
       },
     }),
@@ -64,7 +59,7 @@ async function main() {
         name: "حساب بانک ملت",
         type: AccountType.BANK_ACCOUNT,
         initialBalance: 18000000,
-        currentBalance: 18000000,
+        currentBalance: 37000000,
         currency: Currency.TOMAN,
       },
     }),
@@ -193,10 +188,10 @@ async function main() {
       userId: user.id,
       loanId: loan.id,
       installmentNumber: index + 1,
-      dueDate: new Date(2026, index + 3, 10),
+      dueDate: new Date(Date.UTC(2026, index + 3, 10)),
       amount: 3000000,
-      status: index < 2 ? "PAID" : "UNPAID",
-      paidDate: index < 2 ? new Date(2026, index + 3, 8) : null,
+      status: index < 2 ? InstallmentStatus.PAID : InstallmentStatus.UNPAID,
+      paidDate: index < 2 ? new Date(Date.UTC(2026, index + 3, 8)) : null,
     })),
   });
 
@@ -207,7 +202,7 @@ async function main() {
         personId: ali.id,
         type: DebtType.OWES_ME,
         amount: 2500000,
-        status: DebtStatus.OPEN,
+        status: DebtStatus.PARTIAL,
         settledAmount: 500000,
         note: "قرض کوتاه‌مدت",
       },
@@ -287,11 +282,11 @@ async function main() {
   console.log("Demo data seeded for demo@keyfan.app");
 }
 
-main()
+client.$transaction(main, { timeout: 30000 })
   .catch((error) => {
     console.error(error);
-    process.exit(1);
+    process.exitCode = 1;
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await client.$disconnect();
   });

@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const preview = process.env.PLAYWRIGHT_BASE_URL;
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
@@ -9,12 +11,12 @@ export default defineConfig({
   workers: 1,
   reporter: "line",
   use: {
-    baseURL: "http://127.0.0.1:4183",
+    baseURL: preview ?? "http://127.0.0.1:4183",
     trace: "retain-on-failure",
     ...devices["Desktop Chrome"],
     channel: "chromium",
   },
-  webServer: {
+  webServer: preview ? undefined : {
     command: "npm run dev -- --hostname 127.0.0.1 --port 4183",
     url: "http://127.0.0.1:4183",
     reuseExistingServer: false,

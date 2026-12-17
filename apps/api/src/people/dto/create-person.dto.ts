@@ -1,7 +1,8 @@
+import { RequiredText } from '../../common/finance/validation.js';
 import { IsOptional, IsString } from 'class-validator';
 
 export class CreatePersonDto {
-  @IsString()
+  @RequiredText()
   name!: string;
 
   @IsOptional()

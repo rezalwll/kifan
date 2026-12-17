@@ -1,7 +1,8 @@
+import { ownedAccount } from '../common/finance/relations.js';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
-import { CreateGoalDto } from './dto/create-goal.dto';
-import { UpdateGoalDto } from './dto/update-goal.dto';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { CreateGoalDto } from './dto/create-goal.dto.js';
+import { UpdateGoalDto } from './dto/update-goal.dto.js';
 
 @Injectable()
 export class GoalsService {
@@ -20,7 +21,9 @@ export class GoalsService {
     return goal;
   }
 
-  create(userId: string, dto: CreateGoalDto) {
+  async create(userId: string, dto: CreateGoalDto) {
+    if (dto.linkedAccountId != null)
+      await ownedAccount(this.prisma, userId, dto.linkedAccountId);
     return this.prisma.goal.create({
       data: {
         userId,
@@ -32,9 +35,11 @@ export class GoalsService {
   }
 
   async update(userId: string, id: string, dto: UpdateGoalDto) {
+    if (dto.linkedAccountId != null)
+      await ownedAccount(this.prisma, userId, dto.linkedAccountId);
     await this.findOne(userId, id);
     return this.prisma.goal.update({
-      where: { id },
+      where: { id, userId },
       data: {
         ...dto,
         targetDate: dto.targetDate ? new Date(dto.targetDate) : undefined,
@@ -44,7 +49,7 @@ export class GoalsService {
 
   async remove(userId: string, id: string) {
     await this.findOne(userId, id);
-    await this.prisma.goal.delete({ where: { id } });
+    await this.prisma.goal.delete({ where: { id, userId } });
     return { message: 'هدف مالی حذف شد' };
   }
 }

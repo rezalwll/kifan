@@ -1,8 +1,9 @@
-import { CategoryType } from '@prisma/client';
-import { IsEnum, IsNumberString, IsOptional, IsString } from 'class-validator';
+import { RequiredText, Amount } from '../../common/finance/validation.js';
+import { CategoryType } from '@kifan/db';
+import { IsEnum, IsOptional, IsString } from 'class-validator';
 
 export class CreateCategoryDto {
-  @IsString()
+  @RequiredText()
   name!: string;
 
   @IsEnum(CategoryType)
@@ -21,6 +22,6 @@ export class CreateCategoryDto {
   color?: string;
 
   @IsOptional()
-  @IsNumberString()
+  @Amount('nonnegative')
   monthlyDefaultBudget?: string;
 }

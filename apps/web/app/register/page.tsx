@@ -20,6 +20,10 @@ export default function RegisterPage() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (form.fullName.trim().length < 3 || form.password.length < 8) {
+      setError("نام باید حداقل ۳ و رمز عبور حداقل ۸ نویسه داشته باشه.");
+      return;
+    }
     if (form.password !== form.confirmPassword) {
       setError("تکرار رمز عبور با رمز اصلی یکسان نیست");
       return;
@@ -30,7 +34,7 @@ export default function RegisterPage() {
 
     try {
       const session = await api.register({
-        fullName: form.fullName,
+        fullName: form.fullName.trim(),
         email: form.email,
         password: form.password,
         preferredCurrency: "TOMAN",
@@ -51,7 +55,7 @@ export default function RegisterPage() {
       <section className="glass w-full max-w-xl rounded-[2rem] p-6 sm:p-8">
         <div className="mb-8 flex items-center gap-4">
           <Image
-            src="/brand/keyfan-wallet.png"
+            src="/brand/kifan-192.png"
             preload
             alt="لوگوی کیفان"
             width={56}

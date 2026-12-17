@@ -9,8 +9,8 @@ export const metadata: Metadata = {
   applicationName: "کیفان",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/brand/keyfan-wallet.png",
-    apple: "/brand/keyfan-wallet.png",
+    icon: "/brand/kifan-192.png",
+    apple: "/brand/kifan-192.png",
   },
 };
 
@@ -24,7 +24,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fa" dir="rtl" className="h-full antialiased">
+    <html lang="fa" dir="rtl" data-scroll-behavior="smooth" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         <AuthProvider>{children}</AuthProvider>
       </body>

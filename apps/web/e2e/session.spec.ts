@@ -1,0 +1,69 @@
+import { expect, test } from "@playwright/test";
+
+const user = { id: "demo", fullName: "کاربر نمونه", email: "demo@example.com", preferredCurrency: "TOMAN" };
+const session = { accessToken: "old-access", refreshToken: "old-refresh", user };
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((stored) => {
+    localStorage.setItem("kifan-auth", JSON.stringify(stored));
+  }, session);
+});
+
+test("clears a rejected session before loading private data", async ({ page }) => {
+  let reports = 0;
+  await page.route("**/api/**", (route) => {
+    if (route.request().url().includes("/reports/")) reports++;
+    return route.fulfill({ status: 401, json: {} });
+  });
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/login$/);
+  expect(await page.evaluate(() => localStorage.getItem("kifan-auth"))).toBeNull();
+  expect(reports).toBe(0);
+});
+
+test("renews once, retries a failed report and logs out on the server", async ({ page }) => {
+  let renewals = 0;
+  let reports = 0;
+  const next = { ...session, accessToken: "new-access", refreshToken: "new-refresh" };
+  await page.route("**/api/auth/me", (route) => route.fulfill({ status: 401, json: {} }));
+  await page.route("**/api/auth/refresh", (route) => {
+    renewals++;
+    return route.fulfill({ json: next });
+  });
+  await page.route("**/api/auth/logout", (route) => route.fulfill({ json: {} }));
+  await page.route("**/api/reports/overview", (route) => {
+    expect(route.request().headers().authorization).toBe("Bearer new-access");
+    reports++;
+    return reports === 1
+      ? route.fulfill({ status: 503, json: {} })
+      : route.fulfill({ json: { درآمد: 500 } });
+  });
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "تلاش دوباره" }).click();
+  await expect(page.getByText("۵۰۰ تومان")).toBeVisible();
+  expect(renewals).toBe(1);
+  const logout = page.waitForRequest("**/api/auth/logout");
+  await page.getByRole("button", { name: "خروج" }).click();
+  expect((await logout).postDataJSON()).toEqual({ refreshToken: "new-refresh" });
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("retains the input after a failed save and prevents duplicate writes", async ({ page }) => {
+  await page.route("**/api/auth/me", (route) => route.fulfill({ json: user }));
+  let writes = 0;
+  await page.route("**/api/accounts", async (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: [] });
+    writes++;
+    await route.fulfill({ status: 400, json: { message: "مبلغ معتبر نیست" } });
+  });
+  await page.goto("/accounts");
+  await page.getByLabel("نام حساب").fill("آزمایشی");
+  await page.getByLabel("موجودی اولیه").fill("X");
+  await page.getByRole("button", { name: "ثبت حساب" }).evaluate((button) => {
+    (button as HTMLButtonElement).click();
+    (button as HTMLButtonElement).click();
+  });
+  await expect(page.locator("form").getByRole("alert")).toHaveText("مبلغ معتبر نیست");
+  await expect(page.getByLabel("نام حساب")).toHaveValue("آزمایشی");
+  expect(writes).toBe(1);
+});

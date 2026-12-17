@@ -1,4 +1,6 @@
 import { PartialType } from '@nestjs/swagger';
-import { CreateGoalDto } from './create-goal.dto';
+import { CreateGoalDto } from './create-goal.dto.js';
 
-export class UpdateGoalDto extends PartialType(CreateGoalDto) {}
+export class UpdateGoalDto extends PartialType(CreateGoalDto, {
+  skipNullProperties: false,
+}) {}
