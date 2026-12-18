@@ -1,18 +1,64 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { useFormStatus } from "react-dom";
+import { Target } from "lucide-react";
 import { DataForm } from "../../components/data-form";
 import { AppShell } from "../../components/app-shell";
 import { ProtectedPage } from "../../components/protected-page";
 import { useAuth } from "../../components/auth-provider";
-import { formatAmount } from "../../lib/format";
-import { api } from "../../lib/api";
+import { Ledger, Progress, RecordRow } from "../../components/ledger";
+import { currencyLabel, dueDateFormat, formatAmount, formatTotal, minorUnits } from "../../lib/format";
+import { api, type Goal } from "../../lib/api";
+import styles from "../../components/ledger.module.css";
+
+const statuses = { ACTIVE: "فعال", COMPLETED: "انجام‌شده", CANCELLED: "لغوشده" };
+
+function EditProgress({ goal, update }: { goal: Goal; update: (amount: string) => Promise<void> }) {
+  const [amount, setAmount] = useState(goal.currentAmount);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState(false);
+
+  return (
+    <details>
+      <summary>به‌روزرسانی مبلغ پس‌انداز</summary>
+      <form className={styles.inline} action={async () => {
+        setMessage("");
+        try {
+          await update(amount);
+          setError(false);
+          setMessage("مبلغ پس‌انداز به‌روز شد.");
+        } catch (failure) {
+          setError(true);
+          setMessage(failure instanceof Error ? failure.message : "به‌روزرسانی انجام نشد.");
+        }
+      }}>
+        <label>
+          کل پس‌انداز فعلی
+          <input required inputMode="decimal" value={amount} onChange={(event) => {
+            setAmount(event.target.value);
+            setMessage("");
+          }} />
+        </label>
+        <SaveProgress />
+        {message && <p role={error ? "alert" : "status"}>{message}</p>}
+      </form>
+    </details>
+  );
+}
+
+function SaveProgress() {
+  const { pending } = useFormStatus();
+  return <button disabled={pending}>{pending ? "در حال ثبت…" : "ذخیره"}</button>;
+}
 
 export default function GoalsPage() {
-  const { accessToken } = useAuth();
-  const [goals, setGoals] = useState<Array<Record<string, unknown>>>([]);
+  const { accessToken, user } = useAuth();
+  const [goals, setGoals] = useState<Goal[]>();
   const [name, setName] = useState("");
   const [targetAmount, setTargetAmount] = useState("");
+  const [targetDate, setTargetDate] = useState("");
+  const currency = currencyLabel[user?.preferredCurrency ?? "TOMAN"];
 
   const refresh = useCallback(async () => {
     if (!accessToken) return;
@@ -22,27 +68,45 @@ export default function GoalsPage() {
   return (
     <ProtectedPage>
       <AppShell title="اهداف مالی">
-        <section className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-          <DataForm load={refresh} save={async () => {
+        <Ledger icon={Target} title="مسیر پس‌انداز" count={goals?.length} action="تعریف هدف"
+          empty="هنوز هدف مالی تعریف نکرده‌ای." form={<DataForm load={refresh} save={async () => {
             if (!accessToken) return;
-            await api.createGoal(accessToken, { name, targetAmount, currentAmount: "0", status: "ACTIVE" });
+            await api.createGoal(accessToken, { name, targetAmount, targetDate: targetDate || undefined });
             setName("");
             setTargetAmount("");
+            setTargetDate("");
           }}>
             <h2 className="text-xl font-black">تعریف هدف مالی</h2>
-            <input className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none" aria-label="نام هدف" placeholder="نام هدف" required value={name} onChange={(event) => setName(event.target.value)} />
-            <input className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none" aria-label="مبلغ هدف" placeholder="مبلغ هدف" required inputMode="numeric" value={targetAmount} onChange={(event) => setTargetAmount(event.target.value)} />
-            <button className="w-full rounded-2xl bg-[var(--brand)] px-4 py-3 font-bold text-white">ثبت هدف</button>
-          </DataForm>
-          <div className="grid gap-4">
-            {goals.map((goal) => (
-              <article key={String(goal.id)} className="glass rounded-[1.75rem] p-5">
-                <h3 className="text-xl font-bold">{String(goal.name)}</h3>
-                <p className="mt-2 text-sm text-[var(--muted)]">هدف: {formatAmount(goal.targetAmount)}</p>
-              </article>
-            ))}
-          </div>
-        </section>
+            <label>نام هدف
+              <input required placeholder="مثلاً سفر تابستانی" value={name} onChange={(event) => setName(event.target.value)} />
+            </label>
+            <label>مبلغ هدف ({currency})
+              <input required inputMode="decimal" placeholder="۰" value={targetAmount} onChange={(event) => setTargetAmount(event.target.value)} />
+            </label>
+            <label>تاریخ هدف (اختیاری)
+              <input type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} />
+            </label>
+            <button>ثبت هدف</button>
+          </DataForm>}>
+          {goals?.map((goal) => {
+            const details = [statuses[goal.status], goal.targetDate && dueDateFormat.format(new Date(goal.targetDate))];
+            const remaining = minorUnits(goal.targetAmount) - minorUnits(goal.currentAmount);
+            return (
+              <RecordRow key={goal.id} icon={Target} tone="violet" name={goal.name}
+                details={details.filter(Boolean).join(" · ")} value={formatAmount(goal.targetAmount) + " " + currency}>
+                <Progress label="پیشرفت پس‌انداز" value={Number(goal.currentAmount)} total={Number(goal.targetAmount)} />
+                <div className={styles.facts}>
+                  <span>{formatAmount(goal.currentAmount)} {currency} پس‌انداز</span>
+                  {remaining > BigInt(0) && <span>{formatTotal(remaining)} {currency} تا هدف</span>}
+                </div>
+                {goal.status === "ACTIVE" && accessToken && <EditProgress goal={goal} update={async (amount) => {
+                  const saved = await api.updateGoalProgress(accessToken, goal.id, amount);
+                  setGoals((current) => current?.map((item) => item.id === saved.id ? saved : item));
+                }} />}
+              </RecordRow>
+            );
+          })}
+        </Ledger>
       </AppShell>
     </ProtectedPage>
   );

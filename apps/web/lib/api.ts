@@ -15,6 +15,70 @@ export type AuthResponse = {
   };
 };
 
+export type Transaction = {
+  id: string;
+  description: string | null;
+  account: Pick<Account, "id" | "name" | "currency">;
+  toAccount: { name: string } | null;
+  category: { id: string; name: string } | null;
+  type: "INCOME" | "EXPENSE" | "TRANSFER";
+  date: string;
+  amount: string;
+};
+
+export type Account = {
+  id: string;
+  name: string;
+  currency: AuthResponse["user"]["preferredCurrency"];
+  type: "CASH" | "BANK_ACCOUNT" | "CARD" | "WALLET" | "INVESTMENT" | "OTHER";
+  currentBalance: string;
+  isActive: boolean;
+};
+
+export type Goal = {
+  id: string;
+  name: string;
+  currentAmount: string;
+  targetAmount: string;
+  targetDate: string | null;
+  status: "ACTIVE" | "COMPLETED" | "CANCELLED";
+};
+
+export type Loan = {
+  id: string;
+  name: string;
+  principalAmount: string;
+  status: "ACTIVE" | "PAID" | "CANCELLED";
+  installments: {
+    id: string;
+    installmentNumber: number;
+    dueDate: string;
+    amount: string;
+    status: "UNPAID" | "PAID" | "OVERDUE";
+  }[];
+};
+
+export type Debt = {
+  id: string;
+  person: { name: string };
+  type: "I_OWE" | "OWES_ME";
+  amount: string;
+  settledAmount: string;
+  dueDate: string | null;
+  status: "OPEN" | "PARTIAL" | "SETTLED";
+};
+
+export type Check = {
+  id: string;
+  checkNumber: string;
+  bankName: string;
+  person: { name: string } | null;
+  type: "ISSUED" | "RECEIVED";
+  dueDate: string;
+  amount: string;
+  status: "PENDING" | "CLEARED" | "BOUNCED" | "CANCELLED" | "TRANSFERRED";
+};
+
 export type Activity = {
   asOf: string;
   accounts: { id: string; name: string; currentBalance: string }[];
@@ -133,7 +197,7 @@ export const api = {
     }, token);
   },
   accounts(token: string) {
-    return request<Array<Record<string, unknown>>>("/accounts", {}, token);
+    return request<Account[]>("/accounts", {}, token);
   },
   createAccount(
     token: string,
@@ -150,7 +214,7 @@ export const api = {
     }, token);
   },
   transactions(token: string) {
-    return request<Array<Record<string, unknown>>>("/transactions", {}, token);
+    return request<Transaction[]>("/transactions", {}, token);
   },
   createTransaction(
     token: string,
@@ -174,7 +238,7 @@ export const api = {
     }, token);
   },
   debts(token: string) {
-    return request<Array<Record<string, unknown>>>("/debts", {}, token);
+    return request<Debt[]>("/debts", {}, token);
   },
   createDebt(token: string, body: Record<string, unknown>) {
     return request("/debts", {
@@ -183,7 +247,7 @@ export const api = {
     }, token);
   },
   checks(token: string) {
-    return request<Array<Record<string, unknown>>>("/checks", {}, token);
+    return request<Check[]>("/checks", {}, token);
   },
   createCheck(token: string, body: Record<string, unknown>) {
     return request("/checks", {
@@ -201,7 +265,7 @@ export const api = {
     }, token);
   },
   goals(token: string) {
-    return request<Array<Record<string, unknown>>>("/goals", {}, token);
+    return request<Goal[]>("/goals", {}, token);
   },
   createGoal(token: string, body: Record<string, unknown>) {
     return request("/goals", {
@@ -209,8 +273,14 @@ export const api = {
       body: JSON.stringify(body),
     }, token);
   },
+  updateGoalProgress(token: string, id: string, currentAmount: string) {
+    return request<Goal>(`/goals/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ currentAmount }),
+    }, token);
+  },
   loans(token: string) {
-    return request<Array<Record<string, unknown>>>("/loans", {}, token);
+    return request<Loan[]>("/loans", {}, token);
   },
   createLoan(token: string, body: Record<string, unknown>) {
     return request("/loans", {

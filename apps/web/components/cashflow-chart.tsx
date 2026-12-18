@@ -1,16 +1,11 @@
 import { useState } from "react";
 import Image from "next/image";
 import type { Activity } from "../lib/api";
-import { formatAmount } from "../lib/format";
+import { dayNumber, formatAmount, formatTotal, minorUnits } from "../lib/format";
 import styles from "./dashboard.module.css";
 
 const dayFormat = new Intl.DateTimeFormat("fa-IR", { day: "numeric", month: "short" });
 const weekday = new Intl.DateTimeFormat("fa-IR", { weekday: "short" });
-
-// Compare local calendar dates, including days with a daylight-saving transition.
-function dayNumber(date: Date) {
-  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
-}
 
 function series({ flow, asOf }: Activity, period: number) {
   const end = new Date(asOf);
@@ -35,18 +30,9 @@ function series({ flow, asOf }: Activity, period: number) {
     const offset = dayNumber(new Date(entry.date)) - first;
     const bucket = buckets[Math.floor(offset / step)];
     if (!bucket) continue;
-    const [whole, fraction = ""] = entry.amount.split(".");
-    bucket[entry.type] += BigInt(whole + fraction.padEnd(2, "0"));
+    bucket[entry.type] += minorUnits(entry.amount);
   }
   return buckets;
-}
-
-function formatTotal(value: bigint) {
-  const digits = value.toString().padStart(3, "0");
-  const fraction = digits.slice(-2).replace(/0+$/, "");
-  const whole = formatAmount(digits.slice(0, -2));
-  if (!fraction) return whole;
-  return whole + "٫" + fraction.replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
 }
 
 export function CashflowChart({ activity, currency, hidden }: {

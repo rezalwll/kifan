@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
-import { api } from "../lib/api";
+import { api, type Account, type Transaction } from "../lib/api";
 import { useAuth } from "./auth-provider";
 import { DataForm } from "./data-form";
 import styles from "./transaction-form.module.css";
@@ -11,11 +11,11 @@ import styles from "./transaction-form.module.css";
 type Rows = Array<Record<string, unknown>>;
 
 export function TransactionForm({ onTransactions, onCreated }: {
-  onTransactions?: (rows: Rows) => void;
+  onTransactions?: (rows: Transaction[]) => void;
   onCreated?: () => void;
 }) {
   const { accessToken, user } = useAuth();
-  const [accounts, setAccounts] = useState<Rows>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Rows>([]);
   const [type, setType] = useState<"EXPENSE" | "INCOME">("EXPENSE");
   const [amount, setAmount] = useState("");
