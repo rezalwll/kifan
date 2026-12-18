@@ -1,5 +1,5 @@
 import { RequiredText } from '../../common/finance/validation.js';
-import { IsEmail, IsEnum, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsEnum, IsNotEmpty, IsString } from 'class-validator';
 
 export enum PreferredCurrency {
   TOMAN = 'TOMAN',
@@ -8,14 +8,13 @@ export enum PreferredCurrency {
 
 export class RegisterDto {
   @RequiredText()
-  @MinLength(3)
   fullName!: string;
 
   @IsEmail()
   email!: string;
 
   @IsString()
-  @MinLength(8)
+  @IsNotEmpty()
   password!: string;
 
   @IsEnum(PreferredCurrency)

@@ -1,5 +1,5 @@
 import { RequiredText, Amount } from '../../common/finance/validation.js';
-import { LoanStatus } from '@kifan/db';
+import { LoanStatus } from '@pooliva/db';
 import {
   IsDateString,
   IsEnum,

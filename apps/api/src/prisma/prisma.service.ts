@@ -1,5 +1,5 @@
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
-import { databaseAdapter, PrismaClient } from '@kifan/db';
+import { databaseAdapter, PrismaClient } from '@pooliva/db';
 
 @Injectable()
 export class PrismaService

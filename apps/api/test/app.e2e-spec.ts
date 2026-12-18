@@ -13,7 +13,7 @@ type Session = {
 };
 type RecordId = { id: string };
 
-describe('Kifan API (e2e)', () => {
+describe('Pooliva API (e2e)', () => {
   let app: INestApplication<Server>;
   let db: PrismaService;
   let session: Session;
@@ -81,7 +81,28 @@ describe('Kifan API (e2e)', () => {
   });
 
   it('serves the localized readiness message', () =>
-    http().get('/api').expect(200).expect('API کیفان آماده است.'));
+    http().get('/api').expect(200).expect('API پولیوا آماده است.'));
+
+  it('registers and signs in with a one-character name and password', async () => {
+    const email = randomUUID() + '@example.com';
+    const password = 'x';
+    const fullName = 'م';
+    const registration = await http()
+      .post('/api/auth/register')
+      .send({ email, password, fullName })
+      .expect(201);
+    const { user } = registration.body as Session;
+    ids.push(user.id);
+
+    const login = await http()
+      .post('/api/auth/login')
+      .send({ email, password })
+      .expect(201);
+    expect((login.body as Session).user).toMatchObject({
+      id: user.id,
+      fullName,
+    });
+  });
 
   it('handles Persian amounts and reports only matching currencies without losing precision', async () => {
     const active = await register();
@@ -136,6 +157,14 @@ describe('Kifan API (e2e)', () => {
     expect(overview.body).toMatchObject({
       موجودی_کل: 9007199254740963,
       هزینه: 30,
+    });
+    const activity = await http()
+      .get('/api/reports/activity')
+      .set('Authorization', auth(active))
+      .expect(200);
+    expect(activity.body).toMatchObject({
+      accounts: [{ id, currentBalance: '9007199254740963' }],
+      recent: [{ category: { name: 'خرید' } }, { category: { name: 'خرید' } }],
     });
     const categories = await http()
       .get('/api/reports/categories')

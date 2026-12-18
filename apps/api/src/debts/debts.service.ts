@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { Prisma } from '@kifan/db';
+import { Prisma } from '@pooliva/db';
 import { ownedPerson } from '../common/finance/relations.js';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';

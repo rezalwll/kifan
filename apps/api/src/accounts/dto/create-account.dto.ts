@@ -1,5 +1,5 @@
 import { RequiredText, Amount } from '../../common/finance/validation.js';
-import { AccountType, Currency } from '@kifan/db';
+import { AccountType, Currency } from '@pooliva/db';
 import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
 
 export class CreateAccountDto {

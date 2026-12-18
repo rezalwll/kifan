@@ -1,66 +1,105 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useRef, type ReactNode } from "react";
+import {
+  ArrowLeftRight, CalendarDays, ChartNoAxesCombined, Coins, HandCoins,
+  Landmark, LayoutDashboard, LogOut, Menu, ReceiptText, Tags, Target,
+  UsersRound, Wallet, X,
+} from "lucide-react";
 import { useAuth } from "./auth-provider";
+import styles from "./app-shell.module.css";
 
-const items = [
-  { href: "/dashboard", label: "داشبورد" },
-  { href: "/accounts", label: "حساب‌ها" },
-  { href: "/categories", label: "دسته‌بندی‌ها" },
-  { href: "/transactions", label: "تراکنش‌ها" },
-  { href: "/reports", label: "گزارش‌ها" },
-  { href: "/people", label: "افراد" },
-  { href: "/debts", label: "بدهی و طلب" },
-  { href: "/checks", label: "چک‌ها" },
-  { href: "/assets", label: "دارایی‌ها" },
-  { href: "/goals", label: "اهداف" },
-  { href: "/loans", label: "وام‌ها" },
+const groups = [
+  [
+    { href: "/dashboard", label: "داشبورد", icon: LayoutDashboard },
+    { href: "/accounts", label: "حساب‌ها", icon: Wallet },
+    { href: "/transactions", label: "تراکنش‌ها", icon: ArrowLeftRight },
+    { href: "/reports", label: "گزارش‌ها", icon: ChartNoAxesCombined },
+  ],
+  [
+    { href: "/assets", label: "دارایی‌ها", icon: Coins },
+    { href: "/goals", label: "اهداف", icon: Target },
+    { href: "/debts", label: "بدهی و طلب", icon: HandCoins },
+    { href: "/loans", label: "وام‌ها", icon: Landmark },
+    { href: "/checks", label: "چک‌ها", icon: ReceiptText },
+  ],
+  [
+    { href: "/categories", label: "دسته‌بندی‌ها", icon: Tags },
+    { href: "/people", label: "افراد", icon: UsersRound },
+  ],
 ];
 
-export function AppShell({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function Navigation({ close }: { close?: () => void }) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
 
   return (
-    <div className="safe-pt safe-pb mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-      <header className="glass flex flex-col gap-4 rounded-[2rem] p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm text-[var(--muted)]">{user?.fullName ?? "کاربر"}</p>
-          <h1 className="text-3xl font-black">{title}</h1>
-        </div>
-        <button
-          onClick={logout}
-          className="rounded-2xl border border-[var(--line)] bg-[var(--card)] px-4 py-3 text-sm font-bold"
-        >
-          خروج
-        </button>
-      </header>
-
-      <nav className="glass flex flex-wrap gap-2 rounded-[1.75rem] p-3">
-        {items.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={pathname === item.href ? "page" : undefined}
-            className={`rounded-2xl px-4 py-3 text-sm font-bold transition ${
-              pathname === item.href
-                ? "bg-[var(--brand)] text-white"
-                : "bg-[var(--card)] text-[var(--foreground)]"
-            }`}
-          >
-            {item.label}
-          </Link>
+    <div className={styles.navigation}>
+      <div className={styles.brand}>
+        <Link href="/dashboard" onClick={close}>
+          <Image src="/brand/pooliva-192.png" width={46} height={46} alt="" />
+          پولیوا
+        </Link>
+        {close && <button aria-label="بستن منو" onClick={close}><X /></button>}
+      </div>
+      <nav aria-label="بخش‌های پولیوا">
+        {groups.map((group) => (
+          <div className={styles.group} key={group[0].href}>
+            {group.map(({ href, label, icon: Icon }) => (
+              <Link key={href} href={href} onClick={close}
+                aria-current={pathname === href ? "page" : undefined}>
+                <Icon size={20} />{label}
+              </Link>
+            ))}
+          </div>
         ))}
       </nav>
+      <div className={styles.profile}>
+        <span aria-hidden="true">{user?.fullName.charAt(0)}</span>
+        <strong>{user?.fullName}</strong>
+        <button aria-label="خروج" title="خروج" onClick={logout}><LogOut size={19} /></button>
+      </div>
+    </div>
+  );
+}
 
-      <main>{children}</main>
+export function AppShell({ title, children }: { title: string; children: ReactNode }) {
+  const drawer = useRef<HTMLDialogElement>(null);
+  const pathname = usePathname();
+  const date = new Date();
+  const today = new Intl.DateTimeFormat("fa-IR", { dateStyle: "long" }).format(date);
+  const day = new Intl.DateTimeFormat("fa-IR", { weekday: "long" }).format(date);
+
+  return (
+    <div className={styles.shell}>
+      <aside className={styles.sidebar}><Navigation /></aside>
+      <dialog ref={drawer} className={styles.drawer} aria-label="منوی پولیوا"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) drawer.current?.close();
+        }}>
+        <Navigation close={() => drawer.current?.close()} />
+      </dialog>
+      <div className={styles.workspace}>
+        <header className={styles.header}>
+          <Image className={styles.mark} src="/brand/pooliva-192.png" width={36} height={36} alt="پولیوا" />
+          <h1>{title}</h1>
+          <span><CalendarDays size={17} />{day}، {today}</span>
+        </header>
+        <main>{children}</main>
+      </div>
+      <nav className={styles.tabs} aria-label="دسترسی سریع">
+        {groups[0].map(({ href, label, icon: Icon }) => (
+          <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>
+            <Icon size={21} />{label}
+          </Link>
+        ))}
+        <button aria-label="بیشتر، باز کردن منو" onClick={() => drawer.current?.showModal()}>
+          <Menu size={21} />بیشتر
+        </button>
+      </nav>
     </div>
   );
 }

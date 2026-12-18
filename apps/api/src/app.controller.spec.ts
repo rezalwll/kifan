@@ -16,7 +16,7 @@ describe('AppController', () => {
 
   describe('root', () => {
     it('should expose the localized readiness message', () => {
-      expect(appController.getHello()).toBe('API کیفان آماده است.');
+      expect(appController.getHello()).toBe('API پولیوا آماده است.');
     });
   });
 });

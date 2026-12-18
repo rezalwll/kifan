@@ -1,5 +1,5 @@
 import { RequiredText, Amount } from '../../common/finance/validation.js';
-import { CheckStatus, CheckType } from '@kifan/db';
+import { CheckStatus, CheckType } from '@pooliva/db';
 import { IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
 
 export class CreateCheckDto {

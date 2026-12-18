@@ -20,13 +20,17 @@ import {
 const client = new PrismaClient({ adapter: databaseAdapter() });
 
 async function main(prisma: Prisma.TransactionClient) {
-  const email = "demo@keyfan.app";
-  if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
+  const email = "demo@pooliva.ir";
+  const existingDemo = await prisma.user.findFirst({
+    where: { email: { in: [email, "demo@keyfan.app"] } },
+    select: { id: true },
+  });
+  if (existingDemo) {
     console.log("The demo user already exists. Existing data was preserved.");
     return;
   }
-  const password = process.env.KIFAN_DEMO_PASSWORD;
-  if (!password || password.length < 8) throw new Error("Set KIFAN_DEMO_PASSWORD before seeding demo data.");
+  const password = process.env.POOLIVA_DEMO_PASSWORD ?? process.env.KIFAN_DEMO_PASSWORD;
+  if (!password || password.length < 8) throw new Error("Set POOLIVA_DEMO_PASSWORD before seeding demo data.");
 
   const user = await prisma.user.create({
     data: {
@@ -279,7 +283,7 @@ async function main(prisma: Prisma.TransactionClient) {
     },
   });
 
-  console.log("Demo data seeded for demo@keyfan.app");
+  console.log(`Demo data seeded for ${email}`);
 }
 
 client.$transaction(main, { timeout: 30000 })

@@ -1,5 +1,5 @@
 import { RequiredText, Amount } from '../../common/finance/validation.js';
-import { TransactionType } from '@kifan/db';
+import { TransactionType } from '@pooliva/db';
 import {
   IsArray,
   IsDateString,

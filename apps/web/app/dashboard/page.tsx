@@ -6,7 +6,7 @@ export default function DashboardPage() {
   return (
     <ProtectedPage>
       <AppShell title="داشبورد">
-        <Overview />
+        <Overview dashboard />
       </AppShell>
     </ProtectedPage>
   );

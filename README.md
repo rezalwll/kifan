@@ -1,16 +1,16 @@
-# Kifan
+# Pooliva
 
-Kifan is a Persian-first personal finance workspace. The Next.js PWA provides a right-to-left interface. NestJS handles authentication, accounts, transactions, debts, cheques, assets, goals, loans and reporting. Prisma persists the data in PostgreSQL.
+Pooliva (پولیوا) is a Persian-first personal finance workspace for [pooliva.ir](https://pooliva.ir). The Next.js PWA provides a right-to-left interface. NestJS handles authentication, accounts, transactions, debts, cheques, assets, goals, loans and reporting. Prisma persists the data in PostgreSQL.
 
 ## Local development
 
 Use Node.js 26 LTS (see `.nvmrc`), npm 12.2.3 and Docker Compose. Run npm from the repository root. The workspaces share one `package-lock.json`.
 
-1. Run `npm ci`. The postinstall step generates Prisma Client and compiles `@kifan/db` without connecting to a database.
+1. Run `npm ci`. The postinstall step generates Prisma Client and compiles `@pooliva/db` without connecting to a database.
 2. Copy `.env.example` to `.env` and set two distinct random JWT secrets. The API and Prisma CLI read the root file.
 3. For a **new local database**, run `docker compose up -d --wait` and then `npm run db:push`. If you already have data, read [the PostgreSQL upgrade notes](docs/operations.md#postgresql-19) before starting Compose.
-4. Optionally set `KIFAN_DEMO_PASSWORD` (at least eight characters) and run `npm run db:seed`. The seed creates `demo@keyfan.app` once and preserves existing users and balances.
-5. Start `npm run dev:api` and `npm run dev:web` in separate terminals. Open [Kifan](http://localhost:3000) or [Swagger](http://localhost:4000/docs).
+4. Optionally set `POOLIVA_DEMO_PASSWORD` (at least eight characters) and run `npm run db:seed`. A fresh database gets the demo account `demo@pooliva.ir`. Databases with an existing demo account keep its credentials and sample data.
+5. Start `npm run dev:api` and `npm run dev:web` in separate terminals. Open [Pooliva](http://localhost:3000) or [Swagger](http://localhost:4000/docs).
 
 The web app proxies `/api` to `http://localhost:4000` by default. To change the backend, set `API_URL` in the web process environment or in `apps/web/.env.local` before starting or building Next.js.
 

@@ -1,0 +1,40 @@
+.form { display: grid; gap: 16px; }
+.form label { display: grid; gap: 6px; font-size: 13px; font-weight: 650; }
+.form input, .form select {
+  border: 1px solid var(--line);
+  padding-inline: 14px;
+  height: 45px;
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 450;
+}
+.toggle {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  border-radius: 14px;
+  padding: 4px;
+  background: var(--wash, var(--soft));
+}
+.form button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  border-radius: 11px;
+  min-height: 41px;
+  font-weight: 700;
+}
+.toggle button { color: var(--muted); }
+.toggle button[aria-pressed=true] {
+  background: var(--surface);
+  color: #00745c;
+  box-shadow: 0 2px 8px #002b2421;
+}
+.toggle button:first-child[aria-pressed=true] { color: #b44533; }
+.form button[type=submit] { background: var(--brand); color: white; min-height: 46px; }
+.form button:disabled { opacity: .6; }
+@media (prefers-color-scheme: dark) {
+  .toggle button[aria-pressed=true] { color: #7ceac5; }
+  .toggle button:first-child[aria-pressed=true] { color: #ff9988; }
+}

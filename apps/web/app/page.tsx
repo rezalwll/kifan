@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Example } from "./example";
 import styles from "./page.module.css";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 const features = [
   {
@@ -33,7 +38,7 @@ const questions = [
   ],
   [
     "می‌تونم ارزش دارایی‌هام رو هم ثبت کنم؟",
-    "بله. در بخش «دارایی‌ها» نام، تعداد و قیمت هر واحد رو وارد کن تا کیفان ارزش کل اون دارایی رو حساب کنه.",
+    "بله. در بخش «دارایی‌ها» نام، تعداد و قیمت هر واحد رو وارد کن تا پولیوا ارزش کل اون دارایی رو حساب کنه.",
   ],
   [
     "برای ثبت طلب و بدهی از کجا شروع کنم؟",
@@ -58,7 +63,7 @@ function Brand() {
   return (
     <a className={styles.brand} href="#home">
       <WalletIcon />
-      کیفان
+      پولیوا
     </a>
   );
 }
@@ -108,8 +113,8 @@ function InstallGuide() {
     <section className={styles.container} id="install">
       <div className={styles.install}>
         <div>
-          <h2>کیفان روی گوشی تو</h2>
-          <p>کیفان رو به صفحه اصلی گوشی اضافه کن تا با یک لمس باز بشه.</p>
+          <h2>پولیوا روی گوشی تو</h2>
+          <p>پولیوا رو به صفحه اصلی گوشی اضافه کن تا با یک لمس باز بشه.</p>
           <div className={styles.platform}>
             <h3>اندروید</h3>
             <p>در کروم، منوی سه‌نقطه رو باز کن و «افزودن به صفحه اصلی» رو بزن.</p>
@@ -123,7 +128,7 @@ function InstallGuide() {
           <div className={styles.screen}>
             <span>۹:۴۱</span>
             <div className={styles.appIcon}><WalletIcon /></div>
-            کیفان
+            پولیوا
           </div>
         </div>
       </div>
@@ -140,22 +145,27 @@ function Footer() {
             <Brand />
             <p>همراه فارسی مدیریت مالی شخصی، از ثبت خریدهای روزانه تا برنامه‌ریزی برای پس‌انداز.</p>
           </div>
-          <nav aria-label="آشنایی با کیفان">
-            <h2>آشنایی با کیفان</h2>
-            <a href="#features">امکانات کیفان</a>
+          <nav aria-label="آشنایی با پولیوا">
+            <h2>آشنایی با پولیوا</h2>
+            <a href="#features">امکانات پولیوا</a>
             <a href="#how">نحوه استفاده</a>
             <a href="#faq">سوالات متداول</a>
           </nav>
-          <nav aria-label="دسترسی به کیفان">
+          <nav aria-label="دسترسی به پولیوا">
             <h2>دسترسی سریع</h2>
             <Link href="/register">ساخت حساب</Link>
-            <Link href="/login">ورود به کیفان</Link>
+            <Link href="/login">ورود به پولیوا</Link>
             <a href="#install">نصب روی گوشی</a>
           </nav>
         </div>
-        <div className={styles.rycodeCredit} lang="fa" dir="rtl">طراحی و توسعه توسط <a href="https://rycode.ir" target="_blank" rel="noopener noreferrer"><strong><span>رای</span>کد | <bdi dir="ltr" lang="en"><span>RY</span>CODE</bdi></strong></a></div>
         <div className={styles.credits}>
-          <small>© تمامی حقوق برای کیفان محفوظ است.</small>
+          <div className={styles.rycodeCredit}>
+            طراحی و توسعه توسط{" "}
+            <a href="https://rycode.ir/" target="_blank" rel="noopener noreferrer">
+              <strong><span>رای</span>کد | <bdi dir="ltr" lang="en"><span>RY</span>CODE</bdi></strong>
+            </a>
+          </div>
+          <small>© تمامی حقوق برای پولیوا محفوظ است.</small>
           <a href="#home">
             بازگشت به بالا
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -176,7 +186,7 @@ export default function Home() {
           <Brand />
           <nav aria-label="منوی اصلی">
             <a href="#home">خانه</a>
-            <a href="#features">امکانات کیفان</a>
+            <a href="#features">امکانات پولیوا</a>
             <a href="#how">نحوه استفاده</a>
             <a href="#faq">سوالات متداول</a>
             <a href="#install">نصب روی گوشی</a>
@@ -199,16 +209,12 @@ export default function Home() {
               </span>
               <h1>
                 دخل و خرجت رو<br />
-                بسپار به <span>کیفان
-                  <svg viewBox="0 0 170 18" fill="none" aria-hidden="true">
-                    <path d="M3 16C35 1 123 -6 167 10C172 12 168 17 164 16C108 5 58 8 3 18Z" fill="#ffca59" />
-                  </svg>
-                </span>
+                بسپار به <span>پولیوا</span>
               </h1>
-              <p>با کیفان، هزینه و درآمدت رو ثبت کن، حواست به قسط‌هات باشه و برای آینده پس‌انداز کن.</p>
+              <p>با پولیوا، هزینه و درآمدت رو ثبت کن، حواست به قسط‌هات باشه و برای آینده پس‌انداز کن.</p>
               <div className={styles.actions}>
                 <Link href="/register" className={styles.primary}>
-                  شروع با کیفان
+                  شروع با پولیوا
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M20 12H4m7-7-7 7 7 7" />
                   </svg>
@@ -227,7 +233,7 @@ export default function Home() {
         </section>
 
         <section className={styles.container} id="features">
-          <h2 className={styles.title}>امکانات <span>کیفان</span></h2>
+          <h2 className={styles.title}>امکانات <span>پولیوا</span></h2>
           <div className={styles.features}>
             {features.map(({ icon, title, text }) => (
               <article key={icon} className={styles[icon]}>
@@ -242,7 +248,7 @@ export default function Home() {
         <section className={styles.container} id="how">
           <div className={styles.guide}>
             <div>
-              <h2>کیفان چطور کار می‌کنه؟</h2>
+              <h2>پولیوا چطور کار می‌کنه؟</h2>
               <ol>
                 <li>یک حساب بساز و موجودی اولیه رو وارد کن.</li>
                 <li>مبلغ خرید یا درآمدت رو ثبت کن.</li>

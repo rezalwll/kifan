@@ -1,5 +1,5 @@
 import { RequiredText, Amount } from '../../common/finance/validation.js';
-import { CategoryType } from '@kifan/db';
+import { CategoryType } from '@pooliva/db';
 import { IsEnum, IsOptional, IsString } from 'class-validator';
 
 export class CreateCategoryDto {

@@ -15,6 +15,21 @@ export type AuthResponse = {
   };
 };
 
+export type Activity = {
+  asOf: string;
+  accounts: { id: string; name: string; currentBalance: string }[];
+  recent: {
+    id: string;
+    description: string | null;
+    account: { name: string };
+    category: { name: string } | null;
+    type: "INCOME" | "EXPENSE" | "TRANSFER";
+    date: string;
+    amount: string;
+  }[];
+  flow: { type: "INCOME" | "EXPENSE"; date: string; amount: string }[];
+};
+
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string) {
     super(message);
@@ -101,6 +116,9 @@ export const api = {
   },
   overview(token: string) {
     return request<Record<string, number | string>>("/reports/overview", {}, token);
+  },
+  activity(token: string) {
+    return request<Activity>("/reports/activity", {}, token);
   },
   categories(token: string) {
     return request<Array<Record<string, unknown>>>("/categories", {}, token);

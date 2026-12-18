@@ -4,13 +4,14 @@ import { AuthProvider } from "../components/auth-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "کیفان | مدیریت مالی شخصی",
-  description: "مدیریت مالی شخصی، ساده‌تر و هوشمندتر با کیفان.",
-  applicationName: "کیفان",
+  metadataBase: new URL("https://pooliva.ir"),
+  title: "پولیوا | مدیریت مالی شخصی",
+  description: "مدیریت مالی شخصی، ساده‌تر و هوشمندتر با پولیوا.",
+  applicationName: "پولیوا",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/brand/kifan-192.png",
-    apple: "/brand/kifan-192.png",
+    icon: "/brand/pooliva-192.png",
+    apple: "/brand/pooliva-192.png",
   },
 };
 

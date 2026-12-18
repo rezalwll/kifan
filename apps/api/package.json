@@ -8,7 +8,7 @@
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
-    "prisma:generate": "npm run generate --workspace @kifan/db",
+    "prisma:generate": "npm run generate --workspace @pooliva/db",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
@@ -23,7 +23,7 @@
     "test:e2e": "vitest run test"
   },
   "dependencies": {
-    "@kifan/db": "0.1.0",
+    "@pooliva/db": "0.1.0",
     "@nestjs/common": "12.6.3",
     "@nestjs/config": "12.1.1",
     "@nestjs/core": "12.6.3",

@@ -31,6 +31,9 @@ test("renews once, retries a failed report and logs out on the server", async ({
     return route.fulfill({ json: next });
   });
   await page.route("**/api/auth/logout", (route) => route.fulfill({ json: {} }));
+  await page.route("**/api/reports/activity", (route) => route.fulfill({
+    json: { asOf: new Date().toISOString(), accounts: [], recent: [], flow: [] },
+  }));
   await page.route("**/api/reports/overview", (route) => {
     expect(route.request().headers().authorization).toBe("Bearer new-access");
     reports++;

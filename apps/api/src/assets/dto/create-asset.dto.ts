@@ -1,5 +1,5 @@
 import { RequiredText, Amount } from '../../common/finance/validation.js';
-import { AssetType } from '@kifan/db';
+import { AssetType } from '@pooliva/db';
 import { IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
 
 export class CreateAssetDto {

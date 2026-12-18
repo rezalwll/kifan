@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@kifan/db';
+import { Prisma } from '@pooliva/db';
 import { PrismaService } from '../prisma/prisma.service.js';
 
 // Keep the existing numeric response for safe values, avoid rounding large totals.
@@ -90,6 +90,43 @@ export class ReportsService {
         totalBalance.plus(assetsValue).plus(receivables).minus(payables),
       ),
     };
+  }
+
+  async activity(userId: string) {
+    const currency = await this.currency(userId);
+    const where = { userId, account: { userId, currency } };
+    const now = new Date();
+    const since = new Date(now.getTime() - 31 * 86400000);
+    const [accounts, recent, flow] = await this.prisma.$transaction([
+      this.prisma.account.findMany({
+        where: { userId, currency },
+        orderBy: [{ isActive: 'desc' }, { createdAt: 'desc' }],
+        select: { id: true, name: true, currentBalance: true },
+      }),
+      this.prisma.transaction.findMany({
+        where,
+        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+        take: 5,
+        select: {
+          id: true,
+          type: true,
+          date: true,
+          amount: true,
+          description: true,
+          account: { select: { name: true } },
+          category: { select: { name: true } },
+        },
+      }),
+      this.prisma.transaction.findMany({
+        where: {
+          ...where,
+          type: { in: ['INCOME', 'EXPENSE'] },
+          date: { gte: since, lte: now },
+        },
+        select: { type: true, amount: true, date: true },
+      }),
+    ]);
+    return { accounts, recent, flow, asOf: now };
   }
 
   async cashflow(userId: string) {

@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 test("keeps the start button painted and stationary throughout hover", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
-  const start = page.getByRole("link", { name: "شروع با کیفان" });
+  const start = page.getByRole("link", { name: "شروع با پولیوا" });
   const appearance = () => start.evaluate((element) => {
     const style = getComputedStyle(element);
     return {
@@ -26,11 +26,11 @@ test("keeps the start button painted and stationary throughout hover", async ({ 
 test("opens the sign-in flow from the landing page", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { level: 1, name: "کیفان" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "پولیوا" })).toBeVisible();
   await page.getByRole("link", { name: "ورود به حساب" }).click();
 
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole("heading", { level: 1, name: "کیفان" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "پولیوا" })).toBeVisible();
   await expect(page.getByLabel("ایمیل")).toBeVisible();
   await expect(page.getByLabel("رمز عبور")).toBeVisible();
 });
@@ -51,7 +51,7 @@ test("tries the sample account and opens registration on mobile", async ({ page 
   await purchase.uncheck();
   await expect(balance).toHaveText("۷۳٬۶۰۰٬۰۰۰ تومان");
 
-  await page.getByRole("link", { name: "شروع با کیفان" }).click();
+  await page.getByRole("link", { name: "شروع با پولیوا" }).click();
   await expect(page).toHaveURL(/\/register$/);
 });
 

@@ -19,8 +19,8 @@ async function bootstrap() {
   );
 
   const config = new DocumentBuilder()
-    .setTitle('Kifan API')
-    .setDescription('API مدیریت مالی شخصی کیفان')
+    .setTitle('Pooliva API')
+    .setDescription('API مدیریت مالی شخصی پولیوا')
     .setVersion('0.1.0')
     .addBearerAuth()
     .build();

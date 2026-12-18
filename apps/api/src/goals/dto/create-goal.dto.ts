@@ -1,5 +1,5 @@
 import { RequiredText, Amount } from '../../common/finance/validation.js';
-import { GoalStatus } from '@kifan/db';
+import { GoalStatus } from '@pooliva/db';
 import { IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
 
 export class CreateGoalDto {

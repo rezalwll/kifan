@@ -1,5 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@kifan/db';
+import type { Prisma } from '@pooliva/db';
 
 export async function ownedAccount(
   db: Prisma.TransactionClient,

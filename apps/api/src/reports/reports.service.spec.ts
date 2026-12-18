@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { Prisma } from '@kifan/db';
+import { Prisma } from '@pooliva/db';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ReportsService } from './reports.service.js';
 

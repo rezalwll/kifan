@@ -1,5 +1,5 @@
 import { ArgumentsHost, Catch, ExceptionFilter } from '@nestjs/common';
-import { Prisma } from '@kifan/db';
+import { Prisma } from '@pooliva/db';
 import type { Response } from 'express';
 
 const messages: Record<string, [number, string]> = {

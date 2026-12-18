@@ -3,6 +3,6 @@ import { Injectable } from '@nestjs/common';
 @Injectable()
 export class AppService {
   getHello(): string {
-    return 'API کیفان آماده است.';
+    return 'API پولیوا آماده است.';
   }
 }

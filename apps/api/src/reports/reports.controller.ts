@@ -22,6 +22,11 @@ export class ReportsController {
     return this.reportsService.cashflow(user.sub);
   }
 
+  @Get('activity')
+  activity(@CurrentUserDecorator() user: CurrentUser) {
+    return this.reportsService.activity(user.sub);
+  }
+
   @Get('categories')
   categories(@CurrentUserDecorator() user: CurrentUser) {
     return this.reportsService.categories(user.sub);

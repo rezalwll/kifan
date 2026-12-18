@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, TransactionType, type Transaction } from '@kifan/db';
+import { Prisma, TransactionType, type Transaction } from '@pooliva/db';
 import { ownedAccount, ownedPerson } from '../common/finance/relations.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTransactionDto } from './dto/create-transaction.dto.js';

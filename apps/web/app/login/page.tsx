@@ -37,16 +37,16 @@ export default function LoginPage() {
       <section className="glass w-full max-w-md rounded-[2rem] p-6 sm:p-8">
         <div className="mb-8 flex items-center gap-4">
           <Image
-            src="/brand/kifan-192.png"
+            src="/brand/pooliva-192.png"
             preload
-            alt="لوگوی کیفان"
+            alt="لوگوی پولیوا"
             width={56}
             height={56}
             className="rounded-2xl"
           />
           <div>
             <p className="text-sm text-[var(--muted)]">ورود به حساب</p>
-            <h1 className="text-2xl font-black">کیفان</h1>
+            <h1 className="text-2xl font-black">پولیوا</h1>
           </div>
         </div>
 

@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { Transform } from 'class-transformer';
 import { Matches } from 'class-validator';
-import { Prisma } from '@kifan/db';
+import { Prisma } from '@pooliva/db';
 
 function normalizeDigits(value: unknown) {
   if (typeof value !== 'string') return value;
