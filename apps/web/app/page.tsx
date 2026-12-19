@@ -121,7 +121,7 @@ function InstallGuide() {
           </div>
           <div className={styles.platform}>
             <h3>آیفون</h3>
-            <p>در سافاری، منوی اشتراک‌گذاری رو باز کن و <bdi lang="en">Add to Home Screen</bdi> رو بزن.</p>
+            <p>در سافاری، منوی اشتراک‌گذاری رو باز کن و «افزودن به صفحه اصلی» رو بزن.</p>
           </div>
         </div>
         <div className={styles.phone} aria-hidden="true">

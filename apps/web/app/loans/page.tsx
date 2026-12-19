@@ -1,5 +1,8 @@
 "use client";
 
+import { PersianDateInput } from "../../components/persian-date-input";
+import { persianDateToIso } from "../../lib/persian-date";
+import { NumericInput } from "../../components/numeric-input";
 import { useCallback, useState } from "react";
 import { CalendarClock, Landmark } from "lucide-react";
 import { DataForm } from "../../components/data-form";
@@ -49,35 +52,43 @@ export default function LoansPage() {
           )}
           form={<DataForm load={refresh} save={async () => {
             if (!accessToken) return;
+            const date = persianDateToIso(startDate);
+            if (!date) throw new Error("تاریخ شمسی معتبر وارد کن.");
             await api.createLoan(accessToken, {
               name,
               principalAmount,
               installmentAmount,
               numberOfInstallments: Number(count),
-              startDate,
+              startDate: date,
               monthlyDueDay: Number(day),
+              installmentCalendar: "PERSIAN",
               status: "ACTIVE",
             });
             setName("");
             setPrincipalAmount("");
             setInstallmentAmount("");
+            setStartDate("");
           }}>
             <h2 className="text-xl font-black">ثبت وام</h2>
             <label>نام وام
               <input required placeholder="مثلاً وام مسکن" value={name} onChange={(event) => setName(event.target.value)} />
             </label>
             <label>اصل وام ({currency})
-              <input required inputMode="decimal" placeholder="۰" value={principalAmount} onChange={(event) => setPrincipalAmount(event.target.value)} />
+              <NumericInput required placeholder="۰" value={principalAmount} onValueChange={setPrincipalAmount} />
             </label>
             <label>مبلغ هر قسط ({currency})
-              <input required inputMode="decimal" placeholder="۰" value={installmentAmount} onChange={(event) => setInstallmentAmount(event.target.value)} />
+              <NumericInput required placeholder="۰" value={installmentAmount} onValueChange={setInstallmentAmount} />
             </label>
-            <label>تاریخ شروع
-              <input value={startDate} onChange={(e) => setStartDate(e.target.value)} type="date" required />
-            </label>
+            <div className={styles.dateField}>
+              <label htmlFor="loan-start-date">تاریخ شروع (شمسی)</label>
+              <PersianDateInput id="loan-start-date" value={startDate} onValueChange={setStartDate} required />
+            </div>
             <div className="grid grid-cols-2 gap-3">
-              <label>تعداد اقساط<input type="number" min="1" max="1200" required value={count} onChange={(e) => setCount(e.target.value)} /></label>
-              <label>روز ماه میلادی<input type="number" min="1" max="31" required value={day} onChange={(e) => setDay(e.target.value)} /></label>
+              <label>تعداد اقساط<NumericInput range={{ min: 1, max: 1200 }} required value={count} onValueChange={setCount} /></label>
+              <label>روز سررسید قسط
+                <NumericInput aria-describedby="loan-due-day-hint" range={{ min: 1, max: 31 }} required value={day} onValueChange={setDay} />
+                <small className={styles.fieldHint} id="loan-due-day-hint">روز ماه شمسی</small>
+              </label>
             </div>
             <button>ثبت وام</button>
           </DataForm>}>

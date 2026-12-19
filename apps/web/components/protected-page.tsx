@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { FormNotice } from "./form-notice";
 import { useAuth } from "./auth-provider";
 
 export function ProtectedPage({ children }: { children: React.ReactNode }) {
@@ -17,7 +18,7 @@ export function ProtectedPage({ children }: { children: React.ReactNode }) {
   if (error) {
     return (
       <main className="m-auto p-6 text-center">
-        <p role="alert">{error}</p>
+        <FormNotice>{error}</FormNotice>
         <button className="m-4 underline" onClick={() => location.reload()}>تلاش دوباره</button>
         <button className="m-4 underline" onClick={logout}>خروج</button>
       </main>

@@ -1,5 +1,8 @@
 "use client";
 
+import { PersianDateInput } from "../../components/persian-date-input";
+import { persianDateToIso } from "../../lib/persian-date";
+import { NumericInput } from "../../components/numeric-input";
 import { useCallback, useState } from "react";
 import { CalendarClock, ReceiptText } from "lucide-react";
 import { DataForm } from "../../components/data-form";
@@ -7,7 +10,7 @@ import { AppShell } from "../../components/app-shell";
 import { ProtectedPage } from "../../components/protected-page";
 import { useAuth } from "../../components/auth-provider";
 import { Ledger, RecordRow, SearchableList } from "../../components/ledger";
-import { currencyLabel, dayNumber, dueDateFormat, formatAmount } from "../../lib/format";
+import { currencyLabel, dayNumber, dueDateFormat, formatAmount, toAsciiDigits, toPersianDigits } from "../../lib/format";
 import { api, type Check } from "../../lib/api";
 import styles from "../../components/ledger.module.css";
 
@@ -43,12 +46,14 @@ export default function ChecksPage() {
           </div>}
           form={<DataForm load={refresh} save={async () => {
             if (!accessToken) return;
+            const date = persianDateToIso(dueDate);
+            if (!date) throw new Error("تاریخ شمسی معتبر وارد کن.");
             await api.createCheck(accessToken, {
               type,
               amount,
               checkNumber,
               bankName,
-              dueDate,
+              dueDate: date,
             });
             setAmount("");
             setCheckNumber("");
@@ -56,15 +61,16 @@ export default function ChecksPage() {
             setDueDate("");
           }}>
             <h2 className="text-xl font-black">ثبت چک</h2>
-            <input className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none" aria-label="مبلغ" placeholder="مبلغ" required inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value)} />
-            <input className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none" aria-label="شماره چک" placeholder="شماره چک" required value={checkNumber} onChange={(event) => setCheckNumber(event.target.value)} />
+            <NumericInput className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none" aria-label="مبلغ" placeholder="مبلغ" required value={amount} onValueChange={setAmount} />
+            <input className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none" aria-label="شماره چک" placeholder="شماره چک" required value={toPersianDigits(checkNumber)} onChange={(event) => setCheckNumber(toAsciiDigits(event.target.value))} />
             <input className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none" aria-label="نام بانک" placeholder="نام بانک" required value={bankName} onChange={(event) => setBankName(event.target.value)} />
             <select aria-label="نوع چک" className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3" value={type} onChange={(e) => setType(e.target.value)}>
               <option value="ISSUED">پرداختی</option><option value="RECEIVED">دریافتی</option>
             </select>
-            <label className="block">سررسید چک
-              <input required className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-            </label>
+            <div className={styles.dateField}>
+              <label htmlFor="check-due-date">سررسید چک (شمسی)</label>
+              <PersianDateInput id="check-due-date" value={dueDate} onValueChange={setDueDate} required />
+            </div>
             <button className="w-full rounded-2xl bg-[var(--brand)] px-4 py-3 font-bold text-white">ثبت چک</button>
           </DataForm>}>
           {checks && <SearchableList rows={checks} placeholder="جستجوی بانک، شماره یا نام شخص"
@@ -74,7 +80,7 @@ export default function ChecksPage() {
               const details = [item.type === "ISSUED" ? "پرداختی" : "دریافتی", overdue ? "معوق" : statuses[item.status],
                 dueDateFormat.format(new Date(item.dueDate)), item.person?.name];
               return <RecordRow key={item.id} icon={ReceiptText} tone={overdue || item.status === "BOUNCED" ? "coral" : "gold"}
-                name={item.bankName + " · " + item.checkNumber} details={details.filter(Boolean).join(" · ")}
+                name={item.bankName + " · " + toPersianDigits(item.checkNumber)} details={details.filter(Boolean).join(" · ")}
                 value={formatAmount(item.amount) + " " + currency} />;
             }} />}
         </Ledger>

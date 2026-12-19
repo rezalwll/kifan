@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "./auth-provider";
 import { api, type Account, type Activity, type Transaction } from "../lib/api";
+import { FormNotice } from "./form-notice";
 import { Dashboard } from "./dashboard";
 import { Reports } from "./reports";
 
@@ -42,12 +43,12 @@ export function Overview({ dashboard = false }: { dashboard?: boolean }) {
   }, [accessToken, revision, dashboard]);
 
   if (failed) return (
-    <p className="glass rounded-2xl p-4" role="alert">
+    <FormNotice>
       دریافت گزارش انجام نشد. <button type="button" className="underline" onClick={() => {
         setFailed(false);
         setRevision((n) => n + 1);
       }}>تلاش دوباره</button>
-    </p>
+    </FormNotice>
   );
   if (!overview) return <p role="status">در حال دریافت گزارش…</p>;
   if (activity) return (

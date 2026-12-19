@@ -1,9 +1,9 @@
 import type { Transaction } from "./api";
-import { dayNumber, minorUnits } from "./format";
+import { dayNumber, minorUnits, persianLocale } from "./format";
 
 export type FlowType = "INCOME" | "EXPENSE";
-const date = new Intl.DateTimeFormat("fa-IR", { month: "short", day: "numeric", timeZone: "UTC" });
-const fullDate = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeZone: "UTC" });
+const date = new Intl.DateTimeFormat(persianLocale, { month: "short", day: "numeric", timeZone: "UTC" });
+const fullDate = new Intl.DateTimeFormat(persianLocale, { dateStyle: "medium", timeZone: "UTC" });
 const monthDay = new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-latn", { day: "numeric", timeZone: "UTC" });
 const label = (day: number) => date.format(day * 86400000);
 const monthStart = (day: number) => day - Number(monthDay.format(day * 86400000)) + 1;

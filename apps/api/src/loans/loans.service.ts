@@ -9,27 +9,31 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateLoanDto } from './dto/create-loan.dto.js';
 import { UpdateLoanDto } from './dto/update-loan.dto.js';
 
+import {
+  gregorianInstallmentDates,
+  persianInstallmentDates,
+} from './installment-dates.js';
+
 const installments = { orderBy: { installmentNumber: 'asc' } } as const;
 
 function schedule(loan: Loan) {
-  const { startDate, monthlyDueDay, userId } = loan;
-  const year = startDate.getUTCFullYear();
-  const firstMonth =
-    startDate.getUTCMonth() + (monthlyDueDay < startDate.getUTCDate() ? 1 : 0);
-  return Array.from({ length: loan.numberOfInstallments }, (_, index) => {
-    const month = firstMonth + index;
-    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-    return {
-      userId,
-      loanId: loan.id,
-      installmentNumber: index + 1,
-      dueDate: new Date(
-        Date.UTC(year, month, Math.min(lastDay, monthlyDueDay)),
-      ),
-      amount: loan.installmentAmount,
-      ...(loan.status === 'PAID' ? { status: 'PAID' as const } : {}),
-    };
-  });
+  const { startDate, monthlyDueDay, userId, numberOfInstallments } = loan;
+  const dates =
+    loan.installmentCalendar === 'PERSIAN'
+      ? persianInstallmentDates(startDate, monthlyDueDay, numberOfInstallments)
+      : gregorianInstallmentDates(
+          startDate,
+          monthlyDueDay,
+          numberOfInstallments,
+        );
+  return dates.map((dueDate, index) => ({
+    userId,
+    loanId: loan.id,
+    installmentNumber: index + 1,
+    dueDate,
+    amount: loan.installmentAmount,
+    ...(loan.status === 'PAID' ? { status: 'PAID' as const } : {}),
+  }));
 }
 
 @Injectable()
@@ -86,6 +90,7 @@ export class LoansService {
         if (
           !loan.installmentAmount.eq(current.installmentAmount) ||
           loan.monthlyDueDay !== current.monthlyDueDay ||
+          loan.installmentCalendar !== current.installmentCalendar ||
           loan.startDate.getTime() !== current.startDate.getTime() ||
           loan.numberOfInstallments !== current.numberOfInstallments
         ) {

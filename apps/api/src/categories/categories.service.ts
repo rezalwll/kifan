@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { starterCategories } from '../common/finance/starter-data.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateCategoryDto } from './dto/create-category.dto.js';
 import { UpdateCategoryDto } from './dto/update-category.dto.js';
@@ -13,6 +14,32 @@ export class CategoriesService {
       where: { userId },
       orderBy: [{ type: 'asc' }, { sortOrder: 'asc' }, { name: 'asc' }],
     });
+  }
+
+  async addStarterCategories(userId: string) {
+    const existing = await this.prisma.category.findMany({
+      where: { userId },
+      select: { name: true, type: true },
+    });
+    const categoryKey = ({ type, name }: { type: string; name: string }) =>
+      type +
+      ':' +
+      name
+        .trim()
+        .replace(/ي/g, 'ی')
+        .replace(/ك/g, 'ک')
+        .replace(/[\s\u200c]+/g, '');
+    const present = new Set(existing.map(categoryKey));
+    const missing = starterCategories(userId).filter(
+      (item) => !present.has(categoryKey(item)),
+    );
+
+    const { count } = await this.prisma.category.createMany({
+      data: missing.map((category) => ({ ...category, userId })),
+      skipDuplicates: true,
+    });
+
+    return { added: count, categories: await this.findAll(userId) };
   }
 
   async findOne(userId: string, id: string) {

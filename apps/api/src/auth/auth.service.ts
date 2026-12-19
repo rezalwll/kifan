@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
+import { starterCategories } from '../common/finance/starter-data.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
@@ -44,6 +45,16 @@ export class AuthService {
         passwordHash: await argon2.hash(dto.password),
         preferredCurrency: dto.preferredCurrency,
         settings: { create: { currency: dto.preferredCurrency } },
+        accounts: {
+          create: {
+            name: 'کیف پول روزانه',
+            type: 'WALLET',
+            initialBalance: '0',
+            currentBalance: '0',
+            currency: dto.preferredCurrency,
+          },
+        },
+        categories: { createMany: { data: starterCategories() } },
       },
       select: profile,
     });

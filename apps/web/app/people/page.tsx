@@ -7,6 +7,7 @@ import { AppShell } from "../../components/app-shell";
 import { ProtectedPage } from "../../components/protected-page";
 import { useAuth } from "../../components/auth-provider";
 import { Ledger, RecordRow, SearchableList } from "../../components/ledger";
+import { toAsciiDigits, toPersianDigits } from "../../lib/format";
 import { api, type Person } from "../../lib/api";
 
 
@@ -38,7 +39,8 @@ export default function PeoplePage() {
               <input required value={name} onChange={(event) => setName(event.target.value)} />
             </label>
             <label>شماره تماس (اختیاری)
-              <input type="tel" dir="ltr" value={phone} onChange={(event) => setPhone(event.target.value)} />
+              <input type="tel" dir="ltr" className="text-right" value={toPersianDigits(phone)}
+                onChange={(event) => setPhone(toAsciiDigits(event.target.value))} />
             </label>
             <label>یادداشت (اختیاری)
               <input value={note} onChange={(event) => setNote(event.target.value)} />
@@ -49,7 +51,7 @@ export default function PeoplePage() {
             search={(person) => [person.name, person.phone, person.note].join(" ")}
             render={(person) => (
               <RecordRow key={person.id} icon={UserRound} tone="blue" name={person.name}
-                details={person.note} value={person.phone && <bdi dir="ltr">{person.phone}</bdi>} />
+                details={person.note} value={person.phone && <bdi dir="ltr">{toPersianDigits(person.phone)}</bdi>} />
             )} />}
         </Ledger>
       </AppShell>

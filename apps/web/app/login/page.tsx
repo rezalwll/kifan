@@ -1,8 +1,10 @@
- "use client";
+"use client";
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { FormNotice } from "../../components/form-notice";
+import { FieldNotice, ValidatedForm } from "../../components/validated-form";
 import { useAuth } from "../../components/auth-provider";
 import { api } from "../../lib/api";
 
@@ -50,25 +52,29 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <form className="space-y-4" onSubmit={handleSubmit}>
+        <ValidatedForm className="space-y-4" onChange={() => { if (error) setError(""); }} onSubmit={handleSubmit}>
           <label className="sr-only" htmlFor="login-email">
             ایمیل
           </label>
           <input
             id="login-email"
-            className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none"
+            data-inline-warning="true"
+            className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none text-right"
             placeholder="ایمیل"
             type="email"
+            dir="ltr"
             autoComplete="email"
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
           />
+          <FieldNotice fieldId="login-email" />
           <label className="sr-only" htmlFor="login-password">
             رمز عبور
           </label>
           <input
             id="login-password"
+            data-inline-warning="true"
             className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none"
             placeholder="رمز عبور"
             type="password"
@@ -77,10 +83,9 @@ export default function LoginPage() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
+          <FieldNotice fieldId="login-password" />
           {error ? (
-            <p className="text-sm text-red-700" role="alert">
-              {error}
-            </p>
+            <FormNotice>{error}</FormNotice>
           ) : null}
           <button
             type="submit"
@@ -89,7 +94,7 @@ export default function LoginPage() {
           >
             {pending ? "در حال ورود..." : "ورود"}
           </button>
-        </form>
+        </ValidatedForm>
       </section>
     </main>
   );

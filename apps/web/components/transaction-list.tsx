@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Search } from "lucide-react";
 import type { Transaction } from "../lib/api";
-import { currencyLabel, formatAmount, normalizeSearch } from "../lib/format";
+import { currencyLabel, formatAmount, iranTimeZone, normalizeSearch, persianLocale } from "../lib/format";
 import { RecordRow } from "./ledger";
 import styles from "./ledger.module.css";
 
@@ -12,7 +12,7 @@ const kinds = {
   INCOME: { icon: ArrowDownLeft, label: "درآمد", tone: "green", sign: "+" },
   TRANSFER: { icon: ArrowLeftRight, label: "انتقال", tone: "blue", sign: "" },
 } as const;
-const date = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" });
+const date = new Intl.DateTimeFormat(persianLocale, { dateStyle: "medium", timeZone: iranTimeZone });
 
 const allTypes = Object.keys(kinds) as Transaction["type"][];
 

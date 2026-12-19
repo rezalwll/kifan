@@ -9,7 +9,7 @@ import {
   Wallet, WalletCards, X,
 } from "lucide-react";
 import type { Activity } from "../lib/api";
-import { formatAmount } from "../lib/format";
+import { formatAmount, iranTimeZone, persianLocale } from "../lib/format";
 import { useAuth } from "./auth-provider";
 import { AccountForm } from "./account-form";
 import { TransactionForm } from "./transaction-form";
@@ -30,7 +30,7 @@ const transactionKinds = {
   TRANSFER: { icon: ArrowLeftRight, label: "انتقال", tone: "blue", sign: "" },
 };
 
-const shortDate = new Intl.DateTimeFormat("fa-IR", { month: "long", day: "numeric", year: "numeric" });
+const shortDate = new Intl.DateTimeFormat(persianLocale, { dateStyle: "long", timeZone: iranTimeZone });
 
 type DashboardProps = {
   totals: Record<string, number | string>;

@@ -33,6 +33,11 @@ export class CategoriesController {
     return this.categoriesService.findOne(user.sub, id);
   }
 
+  @Post('starter')
+  addStarterCategories(@CurrentUserDecorator() user: CurrentUser) {
+    return this.categoriesService.addStarterCategories(user.sub);
+  }
+
   @Post()
   create(
     @CurrentUserDecorator() user: CurrentUser,

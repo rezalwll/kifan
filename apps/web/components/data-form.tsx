@@ -1,14 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+
+import { FormNotice } from "./form-notice";
+import { ValidatedForm } from "./validated-form";
 
 type Props = {
   load: () => Promise<void>;
   save: () => Promise<void>;
+  validate?: ComponentProps<typeof ValidatedForm>["validate"];
   children: ReactNode;
 };
 
-export function DataForm({ load, save, children }: Props) {
+export function DataForm({ load, save, validate, children }: Props) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [error, setError] = useState("");
@@ -38,7 +42,9 @@ export function DataForm({ load, save, children }: Props) {
   }
 
   return (
-    <form className="glass rounded-[1.75rem] p-5" onSubmit={async (event) => {
+    <ValidatedForm className="glass rounded-[1.75rem] p-5" validate={validate}
+      onChange={() => { if (error) setError(""); }}
+      onSubmit={async (event) => {
       event.preventDefault();
       if (busy.current || loading || loadError) return;
       busy.current = true;
@@ -57,14 +63,14 @@ export function DataForm({ load, save, children }: Props) {
       <fieldset disabled={loading || saving || loadError} className="min-w-0 space-y-4">
         {children}
       </fieldset>
-      {error && <p className="mt-3 text-red-700" role="alert">{error}</p>}
+      {error && <FormNotice className="mt-3">{error}</FormNotice>}
       {loading || saving ? (
         <p className="mt-3 text-sm" role="status">{saving ? "در حال ثبت…" : "در حال دریافت اطلاعات…"}</p>
       ) : loadError && (
-        <p className="mt-3" role="alert">
+        <FormNotice className="mt-3">
           دریافت اطلاعات انجام نشد. <button className="underline" type="button" onClick={reload}>تلاش دوباره</button>
-        </p>
+        </FormNotice>
       )}
-    </form>
+    </ValidatedForm>
   );
 }

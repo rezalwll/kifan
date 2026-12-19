@@ -40,6 +40,11 @@ enum LoanStatus {
   CANCELLED
 }
 
+enum InstallmentCalendar {
+  GREGORIAN
+  PERSIAN
+}
+
 enum InstallmentStatus {
   UNPAID
   PAID
@@ -242,6 +247,7 @@ model Loan {
   numberOfInstallments  Int
   startDate             DateTime
   monthlyDueDay         Int
+  installmentCalendar   InstallmentCalendar @default(GREGORIAN)
   interestRate          Decimal?          @db.Decimal(5, 2)
   paymentAccountId      String?
   status                LoanStatus        @default(ACTIVE)

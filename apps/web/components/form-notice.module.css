@@ -1,0 +1,46 @@
+.notice {
+  --notice-text: #8c3328;
+  --notice-border: #efc5bb;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--notice-border);
+  border-radius: 12px;
+  background: #fff1ed;
+  color: var(--notice-text);
+  text-align: start;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.notice > svg { flex: none; margin-block-start: 2px; }
+.notice button {
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 28px;
+}
+.notice + .notice { margin-block-start: 8px; }
+.fieldNotice { margin-block-start: -8px; }
+.form :is(input, select, textarea)[aria-invalid=true] {
+  border-color: #b94a38;
+  outline: 2px solid #b94a38;
+  outline-offset: 1px;
+}
+.form :is(input, select, textarea)[aria-invalid=true]:focus-visible { outline-color: #b94a38; }
+@media (prefers-color-scheme: dark) {
+  .notice {
+    --notice-text: #ffd1c7;
+    --notice-border: #844d44;
+    background: #3d2523;
+  }
+  .form :is(input, select, textarea)[aria-invalid=true] {
+    border-color: #f48f7c;
+    outline-color: #f48f7c;
+  }
+  .form :is(input, select, textarea)[aria-invalid=true]:focus-visible { outline-color: #f48f7c; }
+}

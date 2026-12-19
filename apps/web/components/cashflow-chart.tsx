@@ -1,21 +1,19 @@
 import { useState } from "react";
 import Image from "next/image";
 import type { Activity } from "../lib/api";
-import { dayNumber, formatAmount, formatTotal, minorUnits } from "../lib/format";
+import { dayNumber, formatAmount, formatTotal, minorUnits, persianLocale } from "../lib/format";
 import styles from "./dashboard.module.css";
 
-const dayFormat = new Intl.DateTimeFormat("fa-IR", { day: "numeric", month: "short" });
-const weekday = new Intl.DateTimeFormat("fa-IR", { weekday: "short" });
+const dayFormat = new Intl.DateTimeFormat(persianLocale, { day: "numeric", month: "short", timeZone: "UTC" });
+const weekday = new Intl.DateTimeFormat(persianLocale, { weekday: "short", timeZone: "UTC" });
 
 function series({ flow, asOf }: Activity, period: number) {
-  const end = new Date(asOf);
-  const first = dayNumber(end) - period + 1;
+  const first = dayNumber(new Date(asOf)) - period + 1;
   const step = period === 7 ? 1 : 5;
   const buckets = Array.from({ length: period / step }, (_, i) => {
-    const date = new Date(end);
-    date.setDate(end.getDate() - period + 1 + step * i);
-    const last = new Date(date);
-    last.setDate(date.getDate() + step - 1);
+    const offset = first + step * i;
+    const date = offset * 86400000;
+    const last = (offset + step - 1) * 86400000;
     const range = step === 1 ? dayFormat.format(date) :
       dayFormat.format(date) + " تا " + dayFormat.format(last);
     return {
@@ -71,7 +69,7 @@ export function CashflowChart({ activity, currency, hidden }: {
         })}
         {active && <span>{active.range}</span>}
       </div>
-      <div className={styles.plot} dir="ltr">
+      <div className={styles.plot}>
         {max === 0 || hidden ? (
           <div className={styles.noFlow} dir="rtl">
             <Image src="/landing/chart.webp" alt="" width={50} height={50} unoptimized />

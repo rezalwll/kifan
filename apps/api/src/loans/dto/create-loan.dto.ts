@@ -1,5 +1,5 @@
 import { RequiredText, Amount } from '../../common/finance/validation.js';
-import { LoanStatus } from '@pooliva/db';
+import { InstallmentCalendar, LoanStatus } from '@pooliva/db';
 import {
   IsDateString,
   IsEnum,
@@ -8,6 +8,7 @@ import {
   IsString,
   Max,
   Min,
+  ValidateIf,
 } from 'class-validator';
 
 export class CreateLoanDto {
@@ -32,6 +33,10 @@ export class CreateLoanDto {
   @Min(1)
   @Max(31)
   monthlyDueDay!: number;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @IsEnum(InstallmentCalendar)
+  installmentCalendar?: InstallmentCalendar;
 
   @IsOptional()
   @Amount('rate')

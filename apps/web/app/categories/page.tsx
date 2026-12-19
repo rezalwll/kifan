@@ -1,7 +1,9 @@
 "use client";
 
+import { NumericInput } from "../../components/numeric-input";
 import { useCallback, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Tags } from "lucide-react";
+import { StarterCategories } from "../../components/starter-categories";
 import { DataForm } from "../../components/data-form";
 import { AppShell } from "../../components/app-shell";
 import { ProtectedPage } from "../../components/protected-page";
@@ -28,7 +30,10 @@ export default function CategoriesPage() {
     if (!accessToken) return;
     const items = await api.categories(accessToken);
     setCategories(items);
-    if (!items.some((item) => item.type === "EXPENSE")) return;
+    if (!items.some((item) => item.type === "EXPENSE")) {
+      setSpent(new Map());
+      return;
+    }
     try {
       const entries = (await api.transactions(accessToken)).filter((row) => row.account.currency === preferred);
       const month = buildReport(entries, "month", dayNumber(new Date()));
@@ -52,6 +57,7 @@ export default function CategoriesPage() {
             setBudget("");
           }}>
             <h2>افزودن دسته‌بندی</h2>
+            {accessToken && <StarterCategories token={accessToken} onAdded={setCategories} />}
             <label>نوع
               <select value={type} onChange={(event) => setType(event.target.value as Category["type"])}>
                 <option value="EXPENSE">هزینه</option>
@@ -62,7 +68,7 @@ export default function CategoriesPage() {
               <input required value={name} onChange={(event) => setName(event.target.value)} />
             </label>
             {type === "EXPENSE" && <label>بودجه ماهانه ({currency})
-              <input placeholder="اختیاری" inputMode="numeric" value={budget} onChange={(event) => setBudget(event.target.value)} />
+              <NumericInput placeholder="اختیاری" value={budget} onValueChange={setBudget} />
             </label>}
             <button>ثبت دسته‌بندی</button>
           </DataForm>}>

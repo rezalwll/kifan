@@ -1,5 +1,8 @@
 "use client";
 
+import { FormNotice } from "./form-notice";
+import { ValidatedForm } from "./validated-form";
+import { NumericInput } from "./numeric-input";
 import { useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { Plus, Search, type LucideIcon } from "lucide-react";
@@ -17,7 +20,8 @@ export function Ledger({ form, action, title, icon: Icon, children, empty, count
   tools?: ReactNode;
 }) {
   return (
-    <div className={styles.layout}>
+    <div className={styles.layout} dir="rtl">
+      <div className={styles.editor} id="ledger-editor" tabIndex={-1}>{form}</div>
       <section className={styles.panel}>
         <header>
           <Icon size={22} />
@@ -39,7 +43,6 @@ export function Ledger({ form, action, title, icon: Icon, children, empty, count
           </>
         )}
       </section>
-      <div className={styles.editor} id="ledger-editor" tabIndex={-1}>{form}</div>
     </div>
   );
 }
@@ -81,7 +84,7 @@ export function EditAmount({ title, label, initial, update, optional = false }: 
   return (
     <details>
       <summary>{title}</summary>
-      <form className={styles.inline} action={async () => {
+      <ValidatedForm className={styles.inline} action={async () => {
         setMessage("");
         try {
           await update(amount);
@@ -94,14 +97,14 @@ export function EditAmount({ title, label, initial, update, optional = false }: 
       }}>
         <label>
           {label}
-          <input required={!optional} inputMode="numeric" value={amount} onChange={(event) => {
-            setAmount(event.target.value);
+          <NumericInput required={!optional} value={amount} onValueChange={(value) => {
+            setAmount(value);
             setMessage("");
           }} />
         </label>
         <SaveAmount />
-        {message && <p role={error ? "alert" : "status"}>{message}</p>}
-      </form>
+        {message && (error ? <FormNotice>{message}</FormNotice> : <p role="status">{message}</p>)}
+      </ValidatedForm>
     </details>
   );
 }

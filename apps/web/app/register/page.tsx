@@ -1,8 +1,10 @@
- "use client";
+"use client";
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { FormNotice } from "../../components/form-notice";
+import { FieldNotice, ValidatedForm } from "../../components/validated-form";
 import { useAuth } from "../../components/auth-provider";
 import { api } from "../../lib/api";
 
@@ -20,22 +22,12 @@ export default function RegisterPage() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const fullName = form.fullName.trim();
-    if (!fullName) {
-      setError("نام و نام خانوادگی رو وارد کن.");
-      return;
-    }
-    if (form.password !== form.confirmPassword) {
-      setError("تکرار رمز عبور با رمز اصلی یکسان نیست");
-      return;
-    }
-
     setPending(true);
     setError("");
 
     try {
       const session = await api.register({
-        fullName,
+        fullName: form.fullName.trim(),
         email: form.email,
         password: form.password,
         preferredCurrency: "TOMAN",
@@ -69,12 +61,24 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
+        <ValidatedForm className="grid gap-4 sm:grid-cols-2" onChange={() => { if (error) setError(""); }} onSubmit={handleSubmit}
+          validate={(element) => {
+            const name = element.elements.namedItem("register-name");
+            if (name instanceof HTMLInputElement && !form.fullName.trim()) {
+              return { field: name, message: "نام و نام خانوادگی را وارد کن." };
+            }
+            const confirmation = element.elements.namedItem("register-password-confirmation");
+            if (confirmation instanceof HTMLInputElement && form.password !== form.confirmPassword) {
+              return { field: confirmation, message: "تکرار رمز عبور با رمز اصلی یکسان نیست." };
+            }
+            return null;
+          }}>
           <label className="sr-only" htmlFor="register-name">
             نام و نام خانوادگی
           </label>
           <input
             id="register-name"
+            data-inline-warning="true"
             className="rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none sm:col-span-2"
             placeholder="نام و نام خانوادگی"
             autoComplete="name"
@@ -84,14 +88,17 @@ export default function RegisterPage() {
               setForm((current) => ({ ...current, fullName: event.target.value }))
             }
           />
+          <FieldNotice fieldId="register-name" className="sm:col-span-2" />
           <label className="sr-only" htmlFor="register-email">
             ایمیل
           </label>
           <input
             id="register-email"
-            className="rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none sm:col-span-2"
+            data-inline-warning="true"
+            className="rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none sm:col-span-2 text-right"
             placeholder="ایمیل"
             type="email"
+            dir="ltr"
             autoComplete="email"
             required
             value={form.email}
@@ -99,11 +106,13 @@ export default function RegisterPage() {
               setForm((current) => ({ ...current, email: event.target.value }))
             }
           />
+          <FieldNotice fieldId="register-email" className="sm:col-span-2" />
           <label className="sr-only" htmlFor="register-password">
             رمز عبور
           </label>
           <input
             id="register-password"
+            data-inline-warning="true"
             className="rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none"
             placeholder="رمز عبور"
             type="password"
@@ -114,11 +123,13 @@ export default function RegisterPage() {
               setForm((current) => ({ ...current, password: event.target.value }))
             }
           />
+          <FieldNotice fieldId="register-password" className="sm:col-span-2" />
           <label className="sr-only" htmlFor="register-password-confirmation">
             تکرار رمز عبور
           </label>
           <input
             id="register-password-confirmation"
+            data-inline-warning="true"
             className="rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none"
             placeholder="تکرار رمز عبور"
             type="password"
@@ -132,10 +143,9 @@ export default function RegisterPage() {
               }))
             }
           />
+          <FieldNotice fieldId="register-password-confirmation" className="sm:col-span-2" />
           {error ? (
-            <p className="sm:col-span-2 text-sm text-red-700" role="alert">
-              {error}
-            </p>
+            <FormNotice className="sm:col-span-2">{error}</FormNotice>
           ) : null}
           <button
             type="submit"
@@ -144,7 +154,7 @@ export default function RegisterPage() {
           >
             {pending ? "در حال ساخت حساب..." : "ساخت حساب"}
           </button>
-        </form>
+        </ValidatedForm>
       </section>
     </main>
   );

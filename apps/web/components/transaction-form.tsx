@@ -1,11 +1,14 @@
 "use client";
 
+import { NumericInput } from "./numeric-input";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { api, type Account, type Category, type Transaction } from "../lib/api";
 import { useAuth } from "./auth-provider";
+import { StarterCategories } from "./starter-categories";
 import { DataForm } from "./data-form";
+import { FieldNotice } from "./validated-form";
 import styles from "./transaction-form.module.css";
 
 export function TransactionForm({ onTransactions, onCreated }: {
@@ -13,6 +16,8 @@ export function TransactionForm({ onTransactions, onCreated }: {
   onCreated?: () => void;
 }) {
   const { accessToken, user } = useAuth();
+  const amountId = useId();
+  const categorySelect = useRef<HTMLSelectElement>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [type, setType] = useState<"EXPENSE" | "INCOME">("EXPENSE");
@@ -30,7 +35,7 @@ export function TransactionForm({ onTransactions, onCreated }: {
       api.categories(accessToken),
       onTransactions ? api.transactions(accessToken) : undefined,
     ]);
-    const available = quickEntry ? allAccounts.filter((item) => item.currency === currency) : allAccounts;
+    const available = allAccounts.filter((item) => item.isActive && (!quickEntry || item.currency === currency));
     setAccounts(available);
     setCategories(nextCategories);
     if (transactions) onTransactions?.(transactions);
@@ -53,10 +58,16 @@ export function TransactionForm({ onTransactions, onCreated }: {
     onCreated?.();
   }
 
+  const availableCategories = categories.filter((item) => item.type === type && item.isActive);
   const account = accounts.find((item) => item.id === accountId);
 
   return (
-    <DataForm load={refresh} save={save}>
+    <DataForm load={refresh} save={save} validate={(form) => {
+      const field = form.elements.namedItem(amountId);
+      return field instanceof HTMLInputElement && !/^(?=.*[1-9])\d{1,16}$/.test(amount)
+        ? { field, message: "مبلغ را به صورت عدد صحیح بزرگ‌تر از صفر وارد کن." }
+        : null;
+    }}>
       {!quickEntry && <h2 className="text-xl font-black">ثبت سریع تراکنش</h2>}
       <div className={styles.form}>
         <div className={styles.toggle} role="group" aria-label="نوع تراکنش">
@@ -75,12 +86,14 @@ export function TransactionForm({ onTransactions, onCreated }: {
         </div>
         <label>
           مبلغ ({account?.currency === "RIAL" ? "ریال" : "تومان"})
-          <input aria-label="مبلغ" placeholder="۰" required inputMode="numeric"
-            value={amount} onChange={(event) => setAmount(event.target.value)} />
+          <NumericInput id={amountId} data-inline-warning="true" aria-label="مبلغ" placeholder="۰" required
+            value={amount} onValueChange={setAmount} />
         </label>
+        <FieldNotice fieldId={amountId} />
         <label>
           حساب
           <select required value={accountId} onChange={(event) => setAccountId(event.target.value)}>
+            {!accountId && <option value="">انتخاب حساب</option>}
             {accounts.map((item) => (
               <option key={String(item.id)} value={String(item.id)}>{String(item.name)}</option>
             ))}
@@ -88,13 +101,17 @@ export function TransactionForm({ onTransactions, onCreated }: {
         </label>
         <label>
           دسته‌بندی
-          <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+          <select ref={categorySelect} value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
             <option value="">بدون دسته‌بندی</option>
-            {categories.filter((item) => item.type === type && item.isActive !== false).map((item) => (
+            {availableCategories.map((item) => (
               <option key={String(item.id)} value={String(item.id)}>{String(item.name)}</option>
             ))}
           </select>
         </label>
+        {accessToken && availableCategories.length === 0 && <StarterCategories token={accessToken} onAdded={(items) => {
+          setCategories(items);
+          categorySelect.current?.focus();
+        }} />}
         <label>
           شرح
           <input placeholder="اختیاری" value={description}

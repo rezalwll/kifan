@@ -19,13 +19,14 @@ describe('Pooliva API (e2e)', () => {
   let session: Session;
   let second: Session;
   const ids: string[] = [];
-  const register = async () => {
+  const register = async (preferredCurrency: 'TOMAN' | 'RIAL' = 'TOMAN') => {
     const result = await request(app.getHttpServer())
       .post('/api/auth/register')
       .send({
         email: randomUUID() + '@example.com',
         fullName: 'کاربر آزمایشی',
         password: randomUUID(),
+        preferredCurrency,
       })
       .expect(201);
     const data = result.body as Session;
@@ -104,6 +105,72 @@ describe('Pooliva API (e2e)', () => {
     });
   });
 
+  it('provisions starter categories and an empty wallet in the selected currency', async () => {
+    const active = await register('RIAL');
+    const [accounts, categories, transactions] = await Promise.all([
+      http()
+        .get('/api/accounts')
+        .set('Authorization', auth(active))
+        .expect(200),
+      http()
+        .get('/api/categories')
+        .set('Authorization', auth(active))
+        .expect(200),
+      http()
+        .get('/api/transactions')
+        .set('Authorization', auth(active))
+        .expect(200),
+    ]);
+    expect(accounts.body).toMatchObject([
+      {
+        name: 'کیف پول روزانه',
+        type: 'WALLET',
+        currency: 'RIAL',
+        currentBalance: '0',
+      },
+    ]);
+    expect(categories.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'حقوق', type: 'INCOME' }),
+        expect.objectContaining({ name: 'خرید روزانه', type: 'EXPENSE' }),
+      ]),
+    );
+    expect(transactions.body).toEqual([]);
+  });
+
+  it('adds missing starter categories to an existing account without duplicating presets or changing budgets', async () => {
+    const active = await register();
+    await db.category.deleteMany({ where: { userId: active.user.id } });
+    const categoryId = await create(
+      'categories',
+      { name: 'خريد روزانه', type: 'EXPENSE', monthlyDefaultBudget: '4000' },
+      active,
+    );
+    const add = () =>
+      http()
+        .post('/api/categories/starter')
+        .set('Authorization', auth(active))
+        .expect(201);
+    const results = await Promise.all([add(), add()]);
+    const repeat = await add();
+    expect(repeat.body).toMatchObject({ added: 0 });
+    const rows = await db.category.findMany({
+      where: { userId: active.user.id },
+    });
+    expect(rows.filter((item) => item.name.endsWith('روزانه'))).toHaveLength(1);
+    expect(
+      rows
+        .find((item) => item.id === categoryId)
+        ?.monthlyDefaultBudget?.toString(),
+    ).toBe('4000');
+    expect(rows.some((item) => item.name === 'حقوق')).toBe(true);
+    expect(
+      results
+        .map((result) => (result.body as { added: number }).added)
+        .reduce((sum, count) => sum + count, 0),
+    ).toBe(rows.length - 1);
+  });
+
   it('handles Persian amounts and reports only matching currencies without losing precision', async () => {
     const active = await register();
     const id = await create(
@@ -163,7 +230,10 @@ describe('Pooliva API (e2e)', () => {
       .set('Authorization', auth(active))
       .expect(200);
     expect(activity.body).toMatchObject({
-      accounts: [{ id, currentBalance: '9007199254740963' }],
+      accounts: [
+        { id, currentBalance: '9007199254740963' },
+        { name: 'کیف پول روزانه', currentBalance: '0' },
+      ],
       recent: [{ category: { name: 'خرید' } }, { category: { name: 'خرید' } }],
     });
     const categories = await http()
@@ -275,6 +345,42 @@ describe('Pooliva API (e2e)', () => {
       '150',
     ]);
   });
+  it('schedules Persian installments across Nowruz and clips short months', async () => {
+    const active = await register();
+    const id = await create(
+      'loans',
+      {
+        name: 'وام شمسی',
+        principalAmount: '400',
+        installmentAmount: '100',
+        numberOfInstallments: 3,
+        startDate: '2025-03-19',
+        monthlyDueDay: 31,
+        installmentCalendar: 'PERSIAN',
+      },
+      active,
+    );
+    const dates = async () => {
+      const rows = await db.loanInstallment.findMany({
+        where: { loanId: id },
+        orderBy: { installmentNumber: 'asc' },
+      });
+      return rows.map((row) => row.dueDate.toISOString().slice(0, 10));
+    };
+    expect(await dates()).toEqual(['2025-03-20', '2025-04-20', '2025-05-21']);
+    await http()
+      .patch('/api/loans/' + id)
+      .set('Authorization', auth(active))
+      .send({ numberOfInstallments: 4 })
+      .expect(200);
+    expect(await dates()).toEqual([
+      '2025-03-20',
+      '2025-04-20',
+      '2025-05-21',
+      '2025-06-21',
+    ]);
+  });
+
   it('derives asset values and validates shared reports', async () => {
     const id = await create(
       'assets',

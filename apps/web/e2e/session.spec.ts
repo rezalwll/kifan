@@ -70,3 +70,27 @@ test("retains the input after a failed save and prevents duplicate writes", asyn
   await expect(page.getByLabel("نام حساب")).toHaveValue("آزمایشی");
   expect(writes).toBe(1);
 });
+
+test("formats the balance as it is typed, keeps the caret in place, and submits ungrouped digits", async ({ page }) => {
+  await page.route("**/api/auth/me", (route) => route.fulfill({ json: user }));
+  await page.route("**/api/accounts", (route) => route.request().method() === "POST"
+    ? route.fulfill({ status: 201, json: {} }) : route.fulfill({ json: [] }));
+  await page.goto("/accounts");
+  await page.getByLabel("نام حساب").fill("آزمایشی");
+  const balance = page.getByLabel("موجودی اولیه");
+  await balance.pressSequentially("10000000");
+  await expect(balance).toHaveValue("۱۰٬۰۰۰٬۰۰۰");
+
+  await balance.evaluate((input: HTMLInputElement) => input.setSelectionRange(3, 3));
+  await balance.press("Backspace");
+  await expect(balance).toHaveValue("۱٬۰۰۰٬۰۰۰");
+  await balance.pressSequentially("2");
+  await expect(balance).toHaveValue("۱۲٬۰۰۰٬۰۰۰");
+
+  await balance.fill("−٩,٠٠٧,١٩٩,٢٥٤,٧٤٠,٩٩٣");
+  await expect(balance).toHaveValue("−۹٬۰۰۷٬۱۹۹٬۲۵۴٬۷۴۰٬۹۹۳");
+  const posted = page.waitForRequest((request) => request.url().endsWith("/api/accounts") && request.method() === "POST");
+  await page.getByRole("button", { name: "ثبت حساب" }).click();
+  expect((await posted).postDataJSON().initialBalance).toBe("-9007199254740993");
+  await expect(balance).toHaveValue("");
+});

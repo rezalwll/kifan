@@ -1,5 +1,6 @@
 "use client";
 
+import { NumericInput } from "../../components/numeric-input";
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, HandCoins } from "lucide-react";
@@ -60,7 +61,7 @@ export default function DebtsPage() {
               <option value="OWES_ME">دیگران به من بدهکارند</option>
               <option value="I_OWE">من بدهکارم</option>
             </select>
-            <input className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none" aria-label="مبلغ" placeholder="مبلغ" required inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value)} />
+            <NumericInput className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none" aria-label="مبلغ" placeholder="مبلغ" required value={amount} onValueChange={setAmount} />
             {!personId && <Link className="block underline" href="/people">اول یک شخص اضافه کن</Link>}
             <button disabled={!personId} className="disabled:opacity-50 w-full rounded-2xl bg-[var(--brand)] px-4 py-3 font-bold text-white">ثبت بدهی</button>
           </DataForm>}>

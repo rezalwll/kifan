@@ -7,17 +7,17 @@ import { AppShell } from "../../components/app-shell";
 import { ProtectedPage } from "../../components/protected-page";
 import { useAuth } from "../../components/auth-provider";
 import { Ledger, RecordRow, SearchableList } from "../../components/ledger";
-import { currencyLabel, formatAmount, formatTotal, minorUnits } from "../../lib/format";
+import { accountTypeLabel, currencyLabel, formatAmount, formatTotal, minorUnits } from "../../lib/format";
 import { api, type Account } from "../../lib/api";
 import styles from "../../components/ledger.module.css";
 
-const types = {
-  CASH: { name: "نقدی", icon: Banknote },
-  BANK_ACCOUNT: { name: "حساب بانکی", icon: Landmark },
-  CARD: { name: "کارت بانکی", icon: CreditCard },
-  WALLET: { name: "کیف پول", icon: Wallet },
-  INVESTMENT: { name: "سرمایه‌گذاری", icon: TrendingUp },
-  OTHER: { name: "سایر", icon: Wallet },
+const icons = {
+  CASH: Banknote,
+  BANK_ACCOUNT: Landmark,
+  CARD: CreditCard,
+  WALLET: Wallet,
+  INVESTMENT: TrendingUp,
+  OTHER: Wallet,
 };
 
 export default function AccountsPage() {
@@ -48,10 +48,10 @@ export default function AccountsPage() {
             </div>
           )}>
           {accounts && <SearchableList rows={accounts} placeholder="جستجوی حساب‌ها"
-            search={(account) => account.name + " " + types[account.type].name}
-            render={(account) => <RecordRow key={account.id} icon={types[account.type].icon} name={account.name}
+            search={(account) => account.name + " " + accountTypeLabel[account.type]}
+            render={(account) => <RecordRow key={account.id} icon={icons[account.type]} name={account.name}
               tone={account.isActive ? "green" : "blue"}
-              details={types[account.type].name + (account.isActive ? "" : " · غیرفعال")}
+              details={accountTypeLabel[account.type] + (account.isActive ? "" : " · غیرفعال")}
               value={<><bdi dir="ltr">{formatAmount(account.currentBalance)}</bdi> {currencyLabel[account.currency]}</>} />}
           />}
         </Ledger>

@@ -157,9 +157,12 @@ async function request<T>(
     const payload = (await response.json().catch(() => null)) as
       | { message?: string | string[] }
       | null;
-    const message = Array.isArray(payload?.message)
-      ? payload?.message.join("، ")
-      : payload?.message ?? "درخواست با خطا روبه‌رو شد";
+    const messages = Array.isArray(payload?.message) ? payload.message : [payload?.message];
+    const localized = messages.filter((message): message is string =>
+      typeof message === "string" && /\p{Script=Arabic}/u.test(message));
+    const message = localized.join("، ") || (response.status === 400
+      ? "اطلاعات واردشده را بررسی کن."
+      : "درخواست انجام نشد. دوباره تلاش کن.");
     throw new ApiError(response.status, message);
   }
 
@@ -205,6 +208,9 @@ export const api = {
   },
   categories(token: string) {
     return request<Category[]>("/categories", {}, token);
+  },
+  addStarterCategories(token: string) {
+    return request<{ added: number; categories: Category[] }>("/categories/starter", { method: "POST" }, token);
   },
   createCategory(
     token: string,

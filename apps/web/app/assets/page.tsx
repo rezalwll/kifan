@@ -1,5 +1,6 @@
 "use client";
 
+import { NumericInput } from "../../components/numeric-input";
 import { useCallback, useState } from "react";
 import { Banknote, Bitcoin, Building2, Car, ChartNoAxesCombined, Coins, Gem, Landmark, Wallet } from "lucide-react";
 import { DataForm } from "../../components/data-form";
@@ -70,14 +71,14 @@ export default function AssetsPage() {
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label>مقدار
-                <input required inputMode="decimal" value={quantity} onChange={(event) => setQuantity(event.target.value)} />
+                <NumericInput required inputMode="decimal" value={quantity} onValueChange={setQuantity} />
               </label>
               <label>واحد
                 <input required value={unit} onChange={(event) => setUnit(event.target.value)} />
               </label>
             </div>
             <label>ارزش هر واحد ({currency})
-              <input required inputMode="numeric" placeholder="۰" value={unitValue} onChange={(event) => setUnitValue(event.target.value)} />
+              <NumericInput required placeholder="۰" value={unitValue} onValueChange={setUnitValue} />
             </label>
             <button>ثبت دارایی</button>
           </DataForm>}>

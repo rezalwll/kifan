@@ -9,6 +9,7 @@ import {
   Landmark, LayoutDashboard, LogOut, Menu, ReceiptText, Tags, Target,
   UsersRound, Wallet, X,
 } from "lucide-react";
+import { iranTimeZone, persianLocale } from "../lib/format";
 import { useAuth } from "./auth-provider";
 import styles from "./app-shell.module.css";
 
@@ -31,6 +32,9 @@ const groups = [
     { href: "/people", label: "افراد", icon: UsersRound },
   ],
 ];
+
+const dateFormat = new Intl.DateTimeFormat(persianLocale, { dateStyle: "long", timeZone: iranTimeZone });
+const weekdayFormat = new Intl.DateTimeFormat(persianLocale, { weekday: "long", timeZone: iranTimeZone });
 
 function Navigation({ close }: { close?: () => void }) {
   const pathname = usePathname();
@@ -70,8 +74,8 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
   const drawer = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
   const date = new Date();
-  const today = new Intl.DateTimeFormat("fa-IR", { dateStyle: "long" }).format(date);
-  const day = new Intl.DateTimeFormat("fa-IR", { weekday: "long" }).format(date);
+  const today = dateFormat.format(date);
+  const day = weekdayFormat.format(date);
 
   return (
     <div className={styles.shell}>

@@ -5,18 +5,18 @@ import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, CalendarDays, ChartColumn, ChartSpline, ChevronLeft, ChevronRight, Plus, Wallet, X } from "lucide-react";
 import type { Account, Transaction } from "../lib/api";
-import { currencyLabel, dayNumber, formatAmount, formatTotal } from "../lib/format";
+import { currencyLabel, dayNumber, formatAmount, formatTotal, persianLocale } from "../lib/format";
 import { buildReport, byCategory, type FlowType, type Period, type Report } from "../lib/report";
 import { useAuth } from "./auth-provider";
 import { TransactionList } from "./transaction-list";
 import styles from "./reports.module.css";
 
 const periods: Period[] = [7, 30, 90, "month", 0];
-const month = new Intl.DateTimeFormat("fa-IR", { month: "long", year: "numeric", timeZone: "UTC" });
+const month = new Intl.DateTimeFormat(persianLocale, { month: "long", year: "numeric", timeZone: "UTC" });
 const span = (start: number, end: number) => date.format(start * 86400000) + " تا " + date.format(end * 86400000);
 const palette = ["#009b77", "#f6ad4f", "#8674df", "#ee7867", "#419dd9", "#d56ca5", "#80b653"];
-const axes = new Intl.NumberFormat("fa-IR", { notation: "compact", maximumFractionDigits: 1 });
-const date = new Intl.DateTimeFormat("fa-IR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const axes = new Intl.NumberFormat(persianLocale, { notation: "compact", maximumFractionDigits: 1 });
+const date = new Intl.DateTimeFormat(persianLocale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const kinds = ["INCOME", "EXPENSE"] as const;
 const labels = { INCOME: "درآمد", EXPENSE: "هزینه" };
 
@@ -36,7 +36,7 @@ function Trend({ report, selected, select, currency, bars, setBars }: ChartMode 
   const peak = Math.max(1, ...buckets.flatMap((b) => kinds.map((kind) => Number(b[kind]))));
   const unit = 10 ** Math.floor(Math.log10(peak / 4));
   const maximum = 4 * Math.ceil(peak / (4 * unit)) * unit;
-  const x = (i: number) => 100 * (i + 0.5) / buckets.length;
+  const x = (i: number) => 100 - 100 * (i + 0.5) / buckets.length;
   const y = (value: bigint) => 100 - 94 * Number(value) / maximum;
 
   return (
@@ -52,7 +52,7 @@ function Trend({ report, selected, select, currency, bars, setBars }: ChartMode 
           <button type="button" aria-label="نمودار ستونی" aria-pressed={bars} onClick={() => setBars(true)}><ChartColumn size={17} /></button>
         </div>
       </div>
-      <div className={styles.graph} dir="ltr" data-bars={bars}>
+      <div className={styles.graph} data-bars={bars}>
         {[0, 1, 2, 3, 4].map((n) => (
           <span key={n} className={styles.tick} style={{ bottom: n * 23.5 + "%" }}>
             <bdi dir="rtl">{axes.format(n * maximum / 400)}</bdi>
@@ -87,7 +87,7 @@ function Trend({ report, selected, select, currency, bars, setBars }: ChartMode 
             <span dir="rtl">{bucket.label}</span>
           </button>
         ))}
-        {active && <div dir="rtl" className={styles.tooltip} style={(index ?? 0) < buckets.length / 2 ? { right: 0 } : { left: 0 }}>
+        {active && <div dir="rtl" className={styles.tooltip} style={(index ?? 0) < buckets.length / 2 ? { left: 0 } : { right: 0 }}>
           <b>{active.range}</b>
           {kinds.map((kind) => <span key={kind}>{labels[kind]} {formatTotal(active[kind])} {currency}</span>)}
         </div>}

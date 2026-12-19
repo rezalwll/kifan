@@ -1,5 +1,8 @@
 "use client";
 
+import { PersianDateInput } from "../../components/persian-date-input";
+import { persianDateToIso } from "../../lib/persian-date";
+import { NumericInput } from "../../components/numeric-input";
 import { useCallback, useState } from "react";
 import { Target } from "lucide-react";
 import { DataForm } from "../../components/data-form";
@@ -32,7 +35,7 @@ export default function GoalsPage() {
         <Ledger icon={Target} title="مسیر پس‌انداز" count={goals?.length} action="تعریف هدف"
           empty="هنوز هدف مالی تعریف نکرده‌ای." form={<DataForm load={refresh} save={async () => {
             if (!accessToken) return;
-            await api.createGoal(accessToken, { name, targetAmount, targetDate: targetDate || undefined });
+            await api.createGoal(accessToken, { name, targetAmount, targetDate: persianDateToIso(targetDate) });
             setName("");
             setTargetAmount("");
             setTargetDate("");
@@ -42,11 +45,12 @@ export default function GoalsPage() {
               <input required placeholder="مثلاً سفر تابستانی" value={name} onChange={(event) => setName(event.target.value)} />
             </label>
             <label>مبلغ هدف ({currency})
-              <input required inputMode="decimal" placeholder="۰" value={targetAmount} onChange={(event) => setTargetAmount(event.target.value)} />
+              <NumericInput required placeholder="۰" value={targetAmount} onValueChange={setTargetAmount} />
             </label>
-            <label>تاریخ هدف (اختیاری)
-              <input type="date" value={targetDate} onChange={(event) => setTargetDate(event.target.value)} />
-            </label>
+            <div className={styles.dateField}>
+              <label htmlFor="goal-target-date">تاریخ هدف (شمسی، اختیاری)</label>
+              <PersianDateInput id="goal-target-date" value={targetDate} onValueChange={setTargetDate} />
+            </div>
             <button>ثبت هدف</button>
           </DataForm>}>
           {goals?.map((goal) => {
