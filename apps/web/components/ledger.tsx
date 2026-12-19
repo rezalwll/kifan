@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useFormStatus } from "react-dom";
 import { Plus, Search, type LucideIcon } from "lucide-react";
 import { formatAmount, normalizeSearch } from "../lib/format";
 import styles from "./ledger.module.css";
@@ -66,13 +67,60 @@ export function RecordRow({ icon: Icon, tone = "green", name, details, value, ch
   );
 }
 
-export function Progress({ label, value, total }: { label: string; value: number; total: number }) {
-  const ratio = total > 0 ? Math.max(0, Math.min(1, value / total)) : 0;
+export function EditAmount({ title, label, initial, update, optional = false }: {
+  title: string;
+  label: string;
+  initial: string;
+  update: (amount: string) => Promise<void>;
+  optional?: boolean;
+}) {
+  const [amount, setAmount] = useState(initial);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState(false);
+
   return (
-    <div className={styles.progress}>
+    <details>
+      <summary>{title}</summary>
+      <form className={styles.inline} action={async () => {
+        setMessage("");
+        try {
+          await update(amount);
+          setError(false);
+          setMessage("تغییرات ذخیره شد.");
+        } catch (failure) {
+          setError(true);
+          setMessage(failure instanceof Error ? failure.message : "به‌روزرسانی انجام نشد.");
+        }
+      }}>
+        <label>
+          {label}
+          <input required={!optional} inputMode="numeric" value={amount} onChange={(event) => {
+            setAmount(event.target.value);
+            setMessage("");
+          }} />
+        </label>
+        <SaveAmount />
+        {message && <p role={error ? "alert" : "status"}>{message}</p>}
+      </form>
+    </details>
+  );
+}
+
+function SaveAmount() {
+  const { pending } = useFormStatus();
+  return <button disabled={pending}>{pending ? "در حال ثبت…" : "ذخیره"}</button>;
+}
+
+export function Progress({ label, value, total, budget = false }: {
+  label: string; value: number; total: number; budget?: boolean;
+}) {
+  const ratio = total > 0 ? Math.max(0, value / total) : value > 0 ? 1 : 0;
+  const percentage = total > 0 ? formatAmount(Math.round(ratio * 1000) / 10) + "٪" : "—";
+  return (
+    <div className={styles.progress} data-over={budget && value > total}>
       <span>{label}</span>
-      <b>{formatAmount(Math.floor(ratio * 100))}٪</b>
-      <progress aria-label={label} max={1} value={ratio} />
+      <b>{percentage}</b>
+      <progress aria-label={label} aria-valuetext={percentage} max={1} value={Math.min(1, ratio)} />
     </div>
   );
 }

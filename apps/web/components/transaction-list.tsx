@@ -14,13 +14,20 @@ const kinds = {
 } as const;
 const date = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium" });
 
-export function TransactionList({ rows, searchable = false }: { rows: Transaction[]; searchable?: boolean }) {
+const allTypes = Object.keys(kinds) as Transaction["type"][];
+
+export function TransactionList({ rows, searchable = false, allowedTypes = allTypes }: {
+  rows: Transaction[];
+  searchable?: boolean;
+  allowedTypes?: readonly Transaction["type"][];
+}) {
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("");
   const [limit, setLimit] = useState(8);
   const term = normalizeSearch(query);
   const matches = rows.filter((row) => {
     if (kind && row.type !== kind) return false;
+    if (!term) return true;
     const text = [row.description, row.account.name, row.toAccount?.name, row.category?.name, row.amount].join(" ");
     return normalizeSearch(text).includes(term);
   });
@@ -34,11 +41,12 @@ export function TransactionList({ rows, searchable = false }: { rows: Transactio
             <input type="search" placeholder="شرح، حساب، دسته یا مبلغ" aria-label="جستجوی تراکنش‌ها"
               value={query} onChange={(event) => { setQuery(event.target.value); setLimit(8); }} />
           </label>
-          <select aria-label="فیلتر نوع تراکنش" value={kind}
+          {allowedTypes.length > 1 && <select aria-label="فیلتر نوع تراکنش" value={kind}
             onChange={(event) => { setKind(event.target.value); setLimit(8); }}>
             <option value="">همه انواع</option>
-            {Object.entries(kinds).map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}
-          </select>
+            {allowedTypes.map((id) => <option key={id} value={id}>{kinds[id].label}</option>)}
+          </select>}
+          {(term || kind) && <span className={styles.resultCount} role="status">{formatAmount(matches.length)} نتیجه</span>}
         </div>
       )}
       {matches.slice(0, limit).map((row) => {

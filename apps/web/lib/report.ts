@@ -3,20 +3,40 @@ import { dayNumber, minorUnits } from "./format";
 
 export type FlowType = "INCOME" | "EXPENSE";
 const date = new Intl.DateTimeFormat("fa-IR", { month: "short", day: "numeric", timeZone: "UTC" });
-const label = (day: number) => date.format(new Date(day * 86400000));
+const fullDate = new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeZone: "UTC" });
+const monthDay = new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-latn", { day: "numeric", timeZone: "UTC" });
+const label = (day: number) => date.format(day * 86400000);
+const monthStart = (day: number) => day - Number(monthDay.format(day * 86400000)) + 1;
 
-export function buildReport(entries: Transaction[], period: number, today: number) {
-  const earliest = entries.reduce((first, entry) =>
-    Math.min(first, dayNumber(new Date(entry.date))), today);
-  const duration = period || Math.max(7, today - earliest + 1);
-  const start = today - duration + 1;
+export type Period = 7 | 30 | 90 | 0 | "month";
+
+export function reportWindow(entries: Transaction[], period: Period, today: number, cursor: number) {
+  if (period === "month") {
+    const start = monthStart(Math.min(cursor, today));
+    // Day 32 always falls in the next Persian month, including leap years.
+    const next = monthStart(start + 31);
+    const previousStart = monthStart(start - 1);
+    const end = Math.min(next - 1, today);
+    const previousEnd = next <= today + 1 ? start - 1 : Math.min(start - 1, previousStart + end - start);
+    return { start, end, next, previousStart, previousEnd };
+  }
+  const start = period ? today - period + 1 : entries.reduce((first, entry) =>
+    entry.type === "TRANSFER" ? first : Math.min(first, dayNumber(new Date(entry.date))), today - 6);
+  return { start, end: today, next: today + 1, previousStart: start - period, previousEnd: start - 1 };
+}
+
+export function buildReport(entries: Transaction[], period: Period, today: number, cursor = today) {
+  const window = reportWindow(entries, period, today, cursor);
+  const { start, end, previousStart, previousEnd } = window;
+  const duration = end - start + 1;
   const step = Math.ceil(duration / 10);
+  const rangeLabel = duration > 365 ? (day: number) => fullDate.format(day * 86400000) : label;
   const buckets = Array.from({ length: Math.ceil(duration / step) }, (_, index) => {
     const from = start + step * index;
-    const until = Math.min(today, from + step - 1);
+    const until = Math.min(end, from + step - 1);
     return {
       label: label(from),
-      range: from === until ? label(from) : label(from) + " تا " + label(until),
+      range: from === until ? rangeLabel(from) : rangeLabel(from) + " تا " + rangeLabel(until),
       INCOME: BigInt(0),
       EXPENSE: BigInt(0),
       rows: [] as Transaction[],
@@ -29,9 +49,9 @@ export function buildReport(entries: Transaction[], period: number, today: numbe
   const rows: Transaction[] = [];
   for (const entry of entries) {
     const day = dayNumber(new Date(entry.date));
-    if (day > today || entry.type === "TRANSFER") continue;
+    if (day > end || entry.type === "TRANSFER") continue;
     if (day < start) {
-      if (period && day >= start - period) {
+      if (day >= previousStart && day <= previousEnd) {
         previous[entry.type] += minorUnits(entry.amount);
         hasPrevious = true;
       }
@@ -44,7 +64,7 @@ export function buildReport(entries: Transaction[], period: number, today: numbe
     bucket.rows.push(entry);
     rows.push(entry);
   }
-  return { buckets, totals, previous: hasPrevious ? previous : null, rows, start };
+  return { buckets, totals, previous: hasPrevious ? previous : null, rows, ...window };
 }
 
 export type Report = ReturnType<typeof buildReport>;

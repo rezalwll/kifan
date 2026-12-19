@@ -35,6 +35,25 @@ export type Account = {
   isActive: boolean;
 };
 
+export type Asset = {
+  id: string;
+  type: "GOLD" | "CASH" | "FOREIGN_CURRENCY" | "CRYPTO" | "STOCK" | "CAR" | "PROPERTY" | "BANK_DEPOSIT" | "OTHER";
+  name: string;
+  quantity: string;
+  unit: string;
+  unitValue: string;
+  totalValue: string;
+};
+
+export type Person = { id: string; name: string; phone: string | null; note: string | null };
+export type Category = {
+  id: string;
+  name: string;
+  type: "EXPENSE" | "INCOME";
+  isActive: boolean;
+  monthlyDefaultBudget: string | null;
+};
+
 export type Goal = {
   id: string;
   name: string;
@@ -185,15 +204,21 @@ export const api = {
     return request<Activity>("/reports/activity", {}, token);
   },
   categories(token: string) {
-    return request<Array<Record<string, unknown>>>("/categories", {}, token);
+    return request<Category[]>("/categories", {}, token);
   },
   createCategory(
     token: string,
-    body: { name: string; type: "EXPENSE" | "INCOME"; color?: string; icon?: string },
+    body: { name: string; type: "EXPENSE" | "INCOME"; color?: string; icon?: string; monthlyDefaultBudget?: string },
   ) {
     return request("/categories", {
       method: "POST",
       body: JSON.stringify(body),
+    }, token);
+  },
+  updateCategoryBudget(token: string, id: string, monthlyDefaultBudget: string | null) {
+    return request<Category>(`/categories/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ monthlyDefaultBudget }),
     }, token);
   },
   accounts(token: string) {
@@ -226,7 +251,7 @@ export const api = {
     }, token);
   },
   people(token: string) {
-    return request<Array<Record<string, unknown>>>("/people", {}, token);
+    return request<Person[]>("/people", {}, token);
   },
   createPerson(
     token: string,
@@ -256,9 +281,9 @@ export const api = {
     }, token);
   },
   assets(token: string) {
-    return request<Array<Record<string, unknown>>>("/assets", {}, token);
+    return request<Asset[]>("/assets", {}, token);
   },
-  createAsset(token: string, body: Record<string, unknown>) {
+  createAsset(token: string, body: Omit<Asset, "id" | "totalValue">) {
     return request("/assets", {
       method: "POST",
       body: JSON.stringify(body),

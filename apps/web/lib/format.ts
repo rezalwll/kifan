@@ -38,5 +38,6 @@ export function formatAmount(value: unknown) {
 export function normalizeSearch(value: string) {
   return value.trim().toLowerCase().replace(/ي/g, "ی").replace(/ك/g, "ک")
     .replace(/[۰-۹٠-٩]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(digit) % 10))
+    .replace(/(\d)[٬,](?=\d)/g, "$1").replace(/٫/g, ".")
     .replace(/\u200c/g, "").replace(/\s+/g, " ");
 }

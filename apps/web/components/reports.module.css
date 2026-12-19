@@ -39,7 +39,17 @@
 .heading h2, .empty h2 { font-size: 17px; font-weight: 850; }
 .heading > span, .dates, .overview dt, .reports small, .ring span { color: var(--muted); font-size: 12px; font-weight: 500; }
 .chartLink { color: var(--ink); font-size: 12px; font-weight: 700; text-underline-offset: 3px; text-decoration: underline; }
-.dates { margin-block: -6px -3px; }
+.dates { margin-block: -6px -3px; flex-wrap: wrap; gap: 8px 16px; }
+.dates > span, .month, .chartMode { display: flex; align-items: center; gap: 6px; }
+.dates > span + span { margin-inline-start: auto; }
+.month, .chartMode { background: var(--soft); border-radius: 12px; padding: 3px; color: var(--ink); }
+.month button, .chartMode button { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; }
+.month button:hover:enabled, .chartMode button[aria-pressed=true] { background: var(--surface); box-shadow: var(--shadow); }
+.month button:disabled { opacity: .4; }
+.month strong { font-size: 13px; min-width: 76px; text-align: center; }
+.chartMode { margin-inline-start: auto; gap: 2px; }
+.chartMode button { color: var(--muted); }
+.chartMode button[aria-pressed=true] { color: var(--ink); }
 .metrics, .charts, .overview { display: grid; gap: 18px; grid-template-columns: repeat(3,minmax(0, 1fr)); }
 .metrics span { font-weight: 650; }
 .metrics svg { background: #dff7ef; color: #007759; padding: 7px; width: 34px; height: 34px; border-radius: 11px; }
@@ -52,10 +62,13 @@
 .metrics article:first-child svg { color: white; background: #ffffff29; }
 .metrics article:first-child small { color: #dcf9ed; }
 .metrics strong { display: block; font-size: clamp(21px,1.9vw,30px); font-weight: 850; margin-top: 16px; overflow-wrap: anywhere; }
-.metrics .delta { display: block; margin-top: 10px; }
+.metrics .delta { display: block; margin-top: 10px; overflow-wrap: anywhere; }
+.delta bdi { font-weight: 720; }
+.metrics article:not(:first-child) [data-gain=true] { color: var(--ink); }
+.metrics article:not(:first-child) [data-gain=false] { color: #b84434; }
 .charts { grid-template-columns: minmax(0,1.8fr) minmax(300px,1fr); }
 .trend { display: flex; flex-direction: column; }
-.legend { margin: 18px 0 22px; gap: 22px; }
+.legend { margin: 12px 0 16px; gap: 16px; }
 .legend span { font-size: 13px; font-weight: 600; }
 .legend i, .categories i { width: 10px; height: 10px; border-radius: 50%; background: var(--color); }
 .trend [data-kind=INCOME] { --color: #0aaf84; }
@@ -80,10 +93,21 @@
 }
 .point:hover i, .point[aria-pressed=true] i { width: 14px; height: 14px; }
 .point span { position: absolute; top: calc(100% + 12px); left: 50%; transform: translateX(-50%); color: var(--muted); font-size: 11px; white-space: nowrap; }
+.graph[data-bars=true] .point { display: flex; justify-content: center; align-items: end; gap: 4%; }
+.graph[data-bars=true] .point i {
+  position: static;
+  transform: none;
+  border: none;
+  border-radius: 5px 5px 0 0;
+  width: min(32%, 21px);
+  background: linear-gradient(var(--color), color-mix(in srgb, var(--color) 65%, var(--surface)));
+}
+.heading + .filter { margin: 10px auto 0; }
+.filter { overflow-wrap: anywhere; max-width: 100%; }
+.filter svg { flex: none; }
 .tooltip {
   position: absolute;
   top: 0;
-  right: 0;
   display: grid;
   gap: 5px;
   width: fit-content;
@@ -136,13 +160,25 @@
 }
 @media (max-width: 540px) {
   .period { width: 100%; }
-  .period button { flex: 1; padding-inline: 5px; }
+  .period button { flex: auto; padding-inline: 3px; font-size: 12px; }
+  .dates > span + span { margin-inline-start: 0; }
+  .dates { font-size: 11px; }
+  .month { width: 100%; justify-content: space-between; }
+  .legend { gap: 11px; }
+  .chartMode button { width: 30px; }
+  .metrics article:first-child { grid-template-columns: auto minmax(0, 1fr); }
   .tools select { width: 100%; }
   .reports { gap: 14px; }
   .graph { margin-right: 5px; }
   .dates { margin: 0; }
 }
+@media (max-width: 400px) {
+  .point:nth-of-type(n) span { display: none; }
+  .point:nth-of-type(3n+1) span { display: block; }
+  .point:last-of-type span { transform: translateX(-75%); }
+}
 @media (prefers-color-scheme: dark) {
+  .metrics article:not(:first-child) [data-gain=false] { color: #ff9a88; }
   .reports { --ink: #7ceac5; }
   .reports select { color-scheme: dark; }
 }

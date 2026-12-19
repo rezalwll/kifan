@@ -3,12 +3,10 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
-import { api, type Account, type Transaction } from "../lib/api";
+import { api, type Account, type Category, type Transaction } from "../lib/api";
 import { useAuth } from "./auth-provider";
 import { DataForm } from "./data-form";
 import styles from "./transaction-form.module.css";
-
-type Rows = Array<Record<string, unknown>>;
 
 export function TransactionForm({ onTransactions, onCreated }: {
   onTransactions?: (rows: Transaction[]) => void;
@@ -16,7 +14,7 @@ export function TransactionForm({ onTransactions, onCreated }: {
 }) {
   const { accessToken, user } = useAuth();
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [categories, setCategories] = useState<Rows>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [type, setType] = useState<"EXPENSE" | "INCOME">("EXPENSE");
   const [amount, setAmount] = useState("");
   const [accountId, setAccountId] = useState("");
@@ -92,7 +90,7 @@ export function TransactionForm({ onTransactions, onCreated }: {
           دسته‌بندی
           <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
             <option value="">بدون دسته‌بندی</option>
-            {categories.filter((item) => item.type === type).map((item) => (
+            {categories.filter((item) => item.type === type && item.isActive !== false).map((item) => (
               <option key={String(item.id)} value={String(item.id)}>{String(item.name)}</option>
             ))}
           </select>

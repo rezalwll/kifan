@@ -9,7 +9,7 @@ import { ProtectedPage } from "../../components/protected-page";
 import { useAuth } from "../../components/auth-provider";
 import { Ledger, RecordRow, SearchableList } from "../../components/ledger";
 import { currencyLabel, dueDateFormat, formatTotal, minorUnits } from "../../lib/format";
-import { api, type Debt } from "../../lib/api";
+import { api, type Debt, type Person } from "../../lib/api";
 import styles from "../../components/ledger.module.css";
 
 const statuses = { OPEN: "باز", PARTIAL: "تسویهٔ جزئی", SETTLED: "تسویه‌شده" };
@@ -17,7 +17,7 @@ const statuses = { OPEN: "باز", PARTIAL: "تسویهٔ جزئی", SETTLED: "�
 export default function DebtsPage() {
   const { accessToken, user } = useAuth();
   const [debts, setDebts] = useState<Debt[]>();
-  const [people, setPeople] = useState<Array<Record<string, unknown>>>([]);
+  const [people, setPeople] = useState<Person[]>([]);
   const [personId, setPersonId] = useState("");
   const [type, setType] = useState<"OWES_ME" | "I_OWE">("OWES_ME");
   const [amount, setAmount] = useState("");
