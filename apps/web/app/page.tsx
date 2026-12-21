@@ -144,6 +144,11 @@ function Footer() {
           <div>
             <Brand />
             <p>همراه فارسی مدیریت مالی شخصی، از ثبت خریدهای روزانه تا برنامه‌ریزی برای پس‌انداز.</p>
+            <address className={styles.footerContact}>
+              <strong>اطلاعات تماس</strong>
+              <span>تهران، عباس‌آباد، کوچهٔ نیل‌سرو، پلاک ۴۸، واحد ۶</span>
+              <span>تلفن <bdi dir="ltr">۰۲۱‑۰۷۴۱‑۳۸۶۲</bdi></span>
+            </address>
           </div>
           <nav aria-label="آشنایی با پولیوا">
             <h2>آشنایی با پولیوا</h2>

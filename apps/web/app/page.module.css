@@ -542,6 +542,15 @@
 .columns .brand svg { background: white; padding: 4px; border-radius: 10px; }
 .columns h2 { font-size: 15px; font-weight: 750; margin-bottom: 9px; }
 .columns p { margin-top: 12px; max-width: 310px; line-height: 2; }
+.footerContact {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: 13px;
+  font-style: normal;
+  line-height: 1.8;
+}
+.footerContact strong { color: white; }
 .columns nav a { display: block; width: fit-content; padding-block: 5px; }
 .footer a:hover { color: white; }
 .footer a:focus-visible { outline-color: #9af4d1; }
