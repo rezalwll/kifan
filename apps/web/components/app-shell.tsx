@@ -5,15 +5,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, type ReactNode } from "react";
 import {
-  ArrowLeftRight, CalendarDays, ChartNoAxesCombined, Coins, HandCoins,
+  ArrowLeftRight, CalendarDays, ChartNoAxesCombined, Coins, HandCoins, Headphones,
   Landmark, LayoutDashboard, LogOut, Menu, ReceiptText, Tags, Target,
-  UsersRound, Wallet, X,
+  ShieldCheck, UsersRound, Wallet, X, type LucideIcon,
 } from "lucide-react";
 import { iranTimeZone, persianLocale } from "../lib/format";
 import { useAuth } from "./auth-provider";
+import { UsageTracker } from "./usage-tracker";
 import styles from "./app-shell.module.css";
 
-const groups = [
+type NavigationItem = { href: string; label: string; title?: string; icon: LucideIcon };
+
+const groups: NavigationItem[][] = [
   [
     { href: "/dashboard", label: "داشبورد", icon: LayoutDashboard },
     { href: "/accounts", label: "حساب‌ها", icon: Wallet },
@@ -22,16 +25,19 @@ const groups = [
   ],
   [
     { href: "/assets", label: "دارایی‌ها", icon: Coins },
-    { href: "/goals", label: "اهداف", icon: Target },
-    { href: "/debts", label: "بدهی و طلب", icon: HandCoins },
+    { href: "/goals", label: "اهداف", title: "اهداف مالی", icon: Target },
+    { href: "/debts", label: "بدهی و طلب", title: "طلب و بدهی", icon: HandCoins },
     { href: "/loans", label: "وام‌ها", icon: Landmark },
     { href: "/checks", label: "چک‌ها", icon: ReceiptText },
   ],
   [
     { href: "/categories", label: "دسته‌بندی‌ها", icon: Tags },
     { href: "/people", label: "افراد", icon: UsersRound },
+    { href: "/support", label: "پشتیبانی", icon: Headphones },
   ],
 ];
+const adminItem: NavigationItem = { href: "/admin", label: "مدیریت", icon: ShieldCheck };
+const matches = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + "/");
 
 const dateFormat = new Intl.DateTimeFormat(persianLocale, { dateStyle: "long", timeZone: iranTimeZone });
 const weekdayFormat = new Intl.DateTimeFormat(persianLocale, { weekday: "long", timeZone: iranTimeZone });
@@ -50,11 +56,11 @@ function Navigation({ close }: { close?: () => void }) {
         {close && <button aria-label="بستن منو" onClick={close}><X /></button>}
       </div>
       <nav aria-label="بخش‌های پولیوا">
-        {groups.map((group) => (
+        {(user?.isAdmin ? [...groups, [adminItem]] : groups).map((group) => (
           <div className={styles.group} key={group[0].href}>
             {group.map(({ href, label, icon: Icon }) => (
               <Link key={href} href={href} onClick={close}
-                aria-current={pathname === href ? "page" : undefined}>
+                aria-current={matches(pathname, href) ? "page" : undefined}>
                 <Icon size={20} />{label}
               </Link>
             ))}
@@ -70,15 +76,17 @@ function Navigation({ close }: { close?: () => void }) {
   );
 }
 
-export function AppShell({ title, children }: { title: string; children: ReactNode }) {
+export function AppShell({ children }: { children: ReactNode }) {
   const drawer = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
+  const active = [...groups.flat(), adminItem].find(({ href }) => matches(pathname, href));
   const date = new Date();
   const today = dateFormat.format(date);
   const day = weekdayFormat.format(date);
 
   return (
     <div className={styles.shell}>
+      <UsageTracker />
       <aside className={styles.sidebar}><Navigation /></aside>
       <dialog ref={drawer} className={styles.drawer} aria-label="منوی پولیوا"
         onClick={(event) => {
@@ -89,7 +97,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
       <div className={styles.workspace}>
         <header className={styles.header}>
           <Image className={styles.mark} src="/brand/pooliva-192.png" width={36} height={36} alt="پولیوا" />
-          <h1>{title}</h1>
+          <h1>{active?.title ?? active?.label}</h1>
           <span><CalendarDays size={17} />{day}، {today}</span>
         </header>
         <main>{children}</main>

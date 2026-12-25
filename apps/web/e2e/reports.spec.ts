@@ -103,7 +103,7 @@ test("keeps the chart mode and intersects the period with a category in either o
   await page.getByRole("button", { name: "حذف فیلتر بازه" }).click();
   await expect(food).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: /هزینه ۳٬۷۵۰ تومان/ }).click();
-  await expect(page.getByText("تراکنشی پیدا نشد.")).toBeVisible();
+  await expect(page.getByText("تراکنشی پیدا نشد")).toBeVisible();
   await page.locator("#report-entries").getByRole("button", { name: "خوراک" }).click();
   await expect(page.getByRole("heading", { name: "بلیط قطار" })).toBeVisible();
 });

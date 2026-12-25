@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 
 import { FormNotice } from "./form-notice";
+import { LoadingIndicator } from "./loading-indicator";
 import { ValidatedForm } from "./validated-form";
+
+export const DataFormLoadErrorContext = createContext<((failed: boolean) => void) | null>(null);
 
 type Props = {
   load: () => Promise<void>;
@@ -13,6 +16,7 @@ type Props = {
 };
 
 export function DataForm({ load, save, validate, children }: Props) {
+  const reportLoadError = useContext(DataFormLoadErrorContext);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [error, setError] = useState("");
@@ -26,18 +30,25 @@ export function DataForm({ load, save, validate, children }: Props) {
       if (!active) return;
       try {
         await load();
-        if (active) setLoadError(false);
+        if (active) {
+          setLoadError(false);
+          reportLoadError?.(false);
+        }
       } catch {
-        if (active) setLoadError(true);
+        if (active) {
+          setLoadError(true);
+          reportLoadError?.(true);
+        }
       } finally {
         if (active) setLoading(false);
       }
     });
     return () => { active = false; };
-  }, [load, revision]);
+  }, [load, reportLoadError, revision]);
 
   function reload() {
     setLoading(true);
+    reportLoadError?.(false);
     setRevision((n) => n + 1);
   }
 
@@ -54,7 +65,7 @@ export function DataForm({ load, save, validate, children }: Props) {
         await save();
         reload();
       } catch (failure) {
-        setError(failure instanceof Error ? failure.message : "ثبت انجام نشد.");
+        setError(failure instanceof Error ? failure.message : "ثبت انجام نشد");
       } finally {
         busy.current = false;
         setSaving(false);
@@ -65,10 +76,10 @@ export function DataForm({ load, save, validate, children }: Props) {
       </fieldset>
       {error && <FormNotice className="mt-3">{error}</FormNotice>}
       {loading || saving ? (
-        <p className="mt-3 text-sm" role="status">{saving ? "در حال ثبت…" : "در حال دریافت اطلاعات…"}</p>
+        <LoadingIndicator label={saving ? "در حال ثبت" : "در حال دریافت اطلاعات"} />
       ) : loadError && (
         <FormNotice className="mt-3">
-          دریافت اطلاعات انجام نشد. <button className="underline" type="button" onClick={reload}>تلاش دوباره</button>
+          دریافت اطلاعات انجام نشد <button className="underline" type="button" onClick={reload}>تلاش دوباره</button>
         </FormNotice>
       )}
     </ValidatedForm>

@@ -1,19 +1,23 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { FormNotice } from "./form-notice";
 import { useAuth } from "./auth-provider";
+import { LoadingIndicator } from "./loading-indicator";
+import { supportDestination } from "@/lib/support";
 
 export function ProtectedPage({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { accessToken, loading, error, logout } = useAuth();
 
   useEffect(() => {
     if (!loading && !accessToken && !error) {
-      router.replace("/login");
+      const next = supportDestination(pathname);
+      router.replace(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
     }
-  }, [accessToken, loading, error, router]);
+  }, [accessToken, loading, error, pathname, router]);
 
   if (error) {
     return (
@@ -26,13 +30,7 @@ export function ProtectedPage({ children }: { children: React.ReactNode }) {
   }
 
   if (loading || !accessToken) {
-    return (
-      <main className="safe-pt safe-pb flex min-h-screen items-center justify-center px-4">
-        <div className="glass rounded-3xl px-6 py-5 text-center">
-          در حال آماده‌سازی حساب شما...
-        </div>
-      </main>
-    );
+    return <main><LoadingIndicator label="در حال آماده‌سازی حساب" /></main>;
   }
 
   return <>{children}</>;

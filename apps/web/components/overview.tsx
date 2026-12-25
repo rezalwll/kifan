@@ -5,6 +5,7 @@ import { useAuth } from "./auth-provider";
 import { api, type Account, type Activity, type Transaction } from "../lib/api";
 import { FormNotice } from "./form-notice";
 import { Dashboard } from "./dashboard";
+import { LoadingIndicator } from "./loading-indicator";
 import { Reports } from "./reports";
 
 export function Overview({ dashboard = false }: { dashboard?: boolean }) {
@@ -44,13 +45,15 @@ export function Overview({ dashboard = false }: { dashboard?: boolean }) {
 
   if (failed) return (
     <FormNotice>
-      دریافت گزارش انجام نشد. <button type="button" className="underline" onClick={() => {
+      دریافت گزارش انجام نشد <button type="button" className="underline" onClick={() => {
         setFailed(false);
         setRevision((n) => n + 1);
       }}>تلاش دوباره</button>
     </FormNotice>
   );
-  if (!overview) return <p role="status">در حال دریافت گزارش…</p>;
+  if (!overview) {
+    return <LoadingIndicator label={dashboard ? "در حال دریافت اطلاعات داشبورد" : "در حال دریافت گزارش‌ها"} />;
+  }
   if (activity) return (
     <Dashboard
       totals={overview}

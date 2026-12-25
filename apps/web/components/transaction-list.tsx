@@ -62,7 +62,7 @@ export function TransactionList({ rows, searchable = false, allowedTypes = allTy
             </span>} />
         );
       })}
-      {!matches.length && <p className={styles.message}>تراکنشی پیدا نشد.</p>}
+      {!matches.length && <p className={styles.message}>تراکنشی پیدا نشد</p>}
       {matches.length > limit && (
         <button className={styles.more} onClick={() => setLimit(limit + 15)}>نمایش بیشتر</button>
       )}

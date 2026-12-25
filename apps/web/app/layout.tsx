@@ -1,16 +1,18 @@
+import Script from "next/script";
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/vazirmatn";
+import { siteName, siteUrl } from "@/lib/site";
 import { AuthProvider } from "../components/auth-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://pooliva.ir"),
-  title: "پولیوا | مدیریت مالی شخصی",
-  description: "مدیریت مالی شخصی، ساده‌تر و هوشمندتر با پولیوا.",
-  applicationName: "پولیوا",
+  metadataBase: new URL(siteUrl),
+  title: siteName,
+  applicationName: siteName,
+  robots: { index: false, follow: true },
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: "/brand/pooliva-192.png",
+    icon: { url: "/brand/pooliva-192.png", sizes: "192x192", type: "image/png" },
     apple: "/brand/pooliva-192.png",
   },
 };
@@ -28,6 +30,7 @@ export default function RootLayout({
     <html lang="fa" dir="rtl" data-scroll-behavior="smooth" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         <AuthProvider>{children}</AuthProvider>
+        <Script src="/dropdown.js" strategy="afterInteractive" />
       </body>
     </html>
   );

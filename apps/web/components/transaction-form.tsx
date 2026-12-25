@@ -2,11 +2,10 @@
 
 import { NumericInput } from "./numeric-input";
 import Link from "next/link";
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { api, type Account, type Category, type Transaction } from "../lib/api";
 import { useAuth } from "./auth-provider";
-import { StarterCategories } from "./starter-categories";
 import { DataForm } from "./data-form";
 import { FieldNotice } from "./validated-form";
 import styles from "./transaction-form.module.css";
@@ -17,9 +16,8 @@ export function TransactionForm({ onTransactions, onCreated }: {
 }) {
   const { accessToken, user } = useAuth();
   const amountId = useId();
-  const categorySelect = useRef<HTMLSelectElement>(null);
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>();
+  const [categories, setCategories] = useState<Category[]>();
   const [type, setType] = useState<"EXPENSE" | "INCOME">("EXPENSE");
   const [amount, setAmount] = useState("");
   const [accountId, setAccountId] = useState("");
@@ -58,14 +56,14 @@ export function TransactionForm({ onTransactions, onCreated }: {
     onCreated?.();
   }
 
-  const availableCategories = categories.filter((item) => item.type === type && item.isActive);
-  const account = accounts.find((item) => item.id === accountId);
+  const availableCategories = categories?.filter((item) => item.type === type && item.isActive);
+  const account = accounts?.find((item) => item.id === accountId);
 
   return (
     <DataForm load={refresh} save={save} validate={(form) => {
       const field = form.elements.namedItem(amountId);
       return field instanceof HTMLInputElement && !/^(?=.*[1-9])\d{1,16}$/.test(amount)
-        ? { field, message: "مبلغ را به صورت عدد صحیح بزرگ‌تر از صفر وارد کن." }
+        ? { field, message: "مبلغ را به صورت عدد صحیح بزرگ‌تر از صفر وارد کن" }
         : null;
     }}>
       {!quickEntry && <h2 className="text-xl font-black">ثبت سریع تراکنش</h2>}
@@ -85,7 +83,7 @@ export function TransactionForm({ onTransactions, onCreated }: {
           </button>
         </div>
         <label>
-          مبلغ ({account?.currency === "RIAL" ? "ریال" : "تومان"})
+          مبلغ ({(account?.currency ?? currency) === "RIAL" ? "ریال" : "تومان"})
           <NumericInput id={amountId} data-inline-warning="true" aria-label="مبلغ" placeholder="۰" required
             value={amount} onValueChange={setAmount} />
         </label>
@@ -94,30 +92,26 @@ export function TransactionForm({ onTransactions, onCreated }: {
           حساب
           <select required value={accountId} onChange={(event) => setAccountId(event.target.value)}>
             {!accountId && <option value="">انتخاب حساب</option>}
-            {accounts.map((item) => (
+            {accounts?.map((item) => (
               <option key={String(item.id)} value={String(item.id)}>{String(item.name)}</option>
             ))}
           </select>
         </label>
         <label>
           دسته‌بندی
-          <select ref={categorySelect} value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
+          <select value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
             <option value="">بدون دسته‌بندی</option>
-            {availableCategories.map((item) => (
+            {availableCategories?.map((item) => (
               <option key={String(item.id)} value={String(item.id)}>{String(item.name)}</option>
             ))}
           </select>
         </label>
-        {accessToken && availableCategories.length === 0 && <StarterCategories token={accessToken} onAdded={(items) => {
-          setCategories(items);
-          categorySelect.current?.focus();
-        }} />}
         <label>
           شرح
           <input placeholder="اختیاری" value={description}
             onChange={(event) => setDescription(event.target.value)} />
         </label>
-        {!accountId && <Link className="underline" href="/accounts">اول یک حساب بساز</Link>}
+        {accounts && !accountId && <Link className="underline" href="/accounts">اول یک حساب بساز</Link>}
         <button type="submit" disabled={!accountId}>ثبت تراکنش</button>
       </div>
     </DataForm>

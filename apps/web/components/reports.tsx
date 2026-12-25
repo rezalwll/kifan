@@ -194,7 +194,7 @@ function ReportBody({ rows, period, currency, cursor, move, ...mode }: ChartMode
                     ))}
                   </div>
                 </>
-              ) : <p className={styles.noCategory}>{kind === "EXPENSE" ? "در این بازه هزینه‌ای ثبت نشده." : "در این بازه درآمدی ثبت نشده."}</p>}
+              ) : <p className={styles.noCategory}>{kind === "EXPENSE" ? "در این بازه هزینه‌ای ثبت نشده" : "در این بازه درآمدی ثبت نشده"}</p>}
             </section>
           </div>
           <section id="report-entries" className={styles.entries} tabIndex={-1}>
@@ -215,7 +215,7 @@ function ReportBody({ rows, period, currency, cursor, move, ...mode }: ChartMode
         <section className={styles.empty}>
           <Image src="/landing/chart.webp" width={94} height={94} alt="" unoptimized />
           <h2>در این بازه درآمد یا هزینه‌ای ثبت نشده</h2>
-          <p>با ثبت تراکنش، روند گردش پول و سهم هر دسته رو اینجا می‌بینی.</p>
+          <p>با ثبت تراکنش، روند گردش پول و سهم هر دسته رو اینجا می‌بینی</p>
           <Link href="/transactions"><Plus size={18} />ثبت تراکنش</Link>
         </section>
       )}
@@ -242,7 +242,7 @@ export function Reports({ totals, transactions, accounts }: {
     (!account || entry.account.id === account.id));
 
   return (
-    <div className={styles.reports}>
+    <div className={`${styles.reports} motion-enter`}>
       <div className={styles.tools}>
         <div className={styles.period} role="group" aria-label="بازه گزارش">
           {periods.map((days) => (
@@ -263,7 +263,7 @@ export function Reports({ totals, transactions, accounts }: {
       <ReportBody bars={bars} setBars={setBars} key={[period, cursor, accountId].join(":")} cursor={cursor} move={setCursor}
         rows={rows} currency={currencyLabel[currency]} period={period} />
       <section>
-        <div className={styles.heading}><h2><ChartSpline size={20} />نمای مالی کلی</h2><span>همهٔ حساب‌های {currencyLabel[preferred]}ی · بدون فیلتر زمانی</span></div>
+        <div className={styles.heading}><h2><ChartSpline size={20} />نمای مالی کلی</h2><span>همه حساب‌های {currencyLabel[preferred]}ی · بدون فیلتر زمانی</span></div>
         <dl className={styles.overview}>
           {Object.entries(totals).map(([label, amount]) => (
             <div key={label}>

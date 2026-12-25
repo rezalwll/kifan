@@ -46,7 +46,7 @@ export function PersianDateInput({ id, value, onValueChange, required }: {
 
   useLayoutEffect(() => {
     inputRef.current?.setCustomValidity(value.trim() && !parsePersianDate(value)
-      ? "تاریخ شمسی معتبر وارد کن. نمونه ۱۴۰۵/۰۹/۲۸"
+      ? "تاریخ شمسی معتبر وارد کن، نمونه ۱۴۰۵/۰۹/۲۸"
       : "");
   }, [value]);
 
@@ -89,7 +89,7 @@ export function PersianDateInput({ id, value, onValueChange, required }: {
       </div>
       <FieldNotice fieldId={id} className={styles.issue} />
 
-      <dialog ref={dialogRef} className={styles.calendar} dir="rtl" aria-labelledby={titleId}
+      <dialog ref={dialogRef} className={`${styles.calendar} motion-dialog`} dir="rtl" aria-labelledby={titleId}
         onClose={() => setCursor(undefined)}>
         <header className={styles.title}>
           <h3 id={titleId}>انتخاب تاریخ شمسی</h3>

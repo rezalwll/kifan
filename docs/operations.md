@@ -17,3 +17,11 @@ Before replacing an older service, record its image and volume, stop application
 Use `db:push` only for disposable databases. For an existing schema with no migration history, establish a reviewed Prisma baseline before using `npm run deploy --workspace @pooliva/db`. Build with development dependencies available so the Prisma generator and TypeScript compiler can run. Ship the compiled `packages/db/dist` alongside the API.
 
 For an existing database, include the [loan calendar update](../packages/db/prisma/updates/20261220-installment-calendar.sql) in the reviewed schema changes before deploying this revision. It adds the calendar field and preserves the installment dates and calendar rules of existing loans.
+
+## Support and administration
+
+Apply the [support and administration schema update](../packages/db/prisma/updates/20261225-support-and-admin.sql) once on an existing database before deploying this feature. To grant or revoke access to `/admin`, set `"User"."isAdmin"` for the confirmed account ID in that environment. Accounts start with regular access.
+
+Usage reporting begins when the update is deployed and an authenticated user visits the workspace. It stores daily counts for known routes and per-account activity totals. Support replies are available in the user's conversation.
+
+To send email notifications for staff replies, set `EMAIL_ENABLED=true`, `GMAIL_USER`, and `GMAIL_APP_PASSWORD` in the API environment. The notification links to the conversation using `WEB_URL`. Set `MAIL_FROM` to override the default sender address. A delivery failure leaves the reply available in the user's conversation.

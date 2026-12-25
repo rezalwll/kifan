@@ -18,7 +18,7 @@ export function Example() {
     <div className={styles.example}>
       <p>موجودی حساب نمونه</p>
       <output aria-live="polite">{format.format(balance)} تومان</output>
-      <p>برای تغییر موجودی، تراکنش‌ها رو انتخاب کن.</p>
+      <p>برای تغییر موجودی، تراکنش‌ها رو انتخاب کن</p>
       {transactions.map(({ title, amount }, index) => (
         <label key={title}>
           <input

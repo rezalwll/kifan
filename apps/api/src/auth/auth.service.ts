@@ -16,6 +16,7 @@ const profile = {
   fullName: true,
   email: true,
   preferredCurrency: true,
+  isAdmin: true,
 } as const;
 
 @Injectable()
@@ -72,8 +73,14 @@ export class AuthService {
     ) {
       throw new UnauthorizedException('ایمیل یا رمز عبور نادرست است');
     }
-    const { id, email, fullName, preferredCurrency } = account;
-    return this.issueTokens({ id, email, fullName, preferredCurrency });
+    const { id, email, fullName, preferredCurrency, isAdmin } = account;
+    return this.issueTokens({
+      id,
+      email,
+      fullName,
+      preferredCurrency,
+      isAdmin,
+    });
   }
 
   async refresh(refreshToken: string) {
@@ -133,6 +140,7 @@ export class AuthService {
       email: string;
       fullName: string;
       preferredCurrency: string;
+      isAdmin: boolean;
     },
     previousId?: string,
   ) {

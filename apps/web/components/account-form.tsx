@@ -29,7 +29,7 @@ export function AccountForm({ load = ready, onCreated }: {
 
   async function save() {
     if (!accessToken) return;
-    if (!name.trim()) throw new Error("نام حساب رو وارد کن.");
+    if (!name.trim()) throw new Error("نام حساب رو وارد کن");
     await api.createAccount(accessToken, {
       name: name.trim(),
       type,

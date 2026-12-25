@@ -30,16 +30,16 @@ function validationMessage(field: Control) {
   if (validity.valueMissing) {
     const name = fieldName(field);
     const action = field instanceof HTMLSelectElement ? "انتخاب کن" : "وارد کن";
-    return name ? `${name} را ${action}.` : "این فیلد را کامل کن.";
+    return name ? `${name} را ${action}` : "این فیلد را کامل کن";
   }
   if (field instanceof HTMLInputElement && field.type === "email" && validity.typeMismatch) {
-    return "ایمیل را با قالب درست وارد کن.";
+    return "ایمیل را با قالب درست وارد کن";
   }
   if (validity.customError) return field.validationMessage;
   if (validity.badInput || validity.stepMismatch || validity.rangeOverflow || validity.rangeUnderflow) {
-    return "مقدار واردشده معتبر نیست.";
+    return "مقدار واردشده معتبر نیست";
   }
-  return "قالب این فیلد را بررسی کن.";
+  return "قالب این فیلد را بررسی کن";
 }
 
 function firstInvalid(form: HTMLFormElement): Issue | null {

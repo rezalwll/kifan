@@ -32,6 +32,9 @@
   padding: 8px 17px;
   color: var(--muted);
 }
+.period button, .chartMode button {
+  transition: background-color var(--motion-fast) var(--motion-out), color var(--motion-fast) var(--motion-out);
+}
 .period button[aria-pressed=true], .empty a { background: var(--brand); color: white; }
 .period button[aria-pressed=false]:hover, .filter { background: var(--soft); color: var(--ink); }
 .reports select { max-width: 100%; background: var(--surface); padding: 10px; border: 1px solid var(--line); color: inherit; }

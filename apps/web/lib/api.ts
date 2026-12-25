@@ -1,5 +1,9 @@
 "use client";
 
+import type {
+  AdminOverviewData, AdminUser, NewTicket, PageResult, TicketPreview, TicketSettings, TicketThread,
+} from "./support";
+
 const publicUrl = process.env.NEXT_PUBLIC_API_URL;
 export const API_URL = publicUrl && !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/)/.test(publicUrl)
   ? publicUrl.replace(/\/$/, "") : "/api";
@@ -12,6 +16,7 @@ export type AuthResponse = {
     fullName: string;
     email: string;
     preferredCurrency: "TOMAN" | "RIAL";
+    isAdmin?: boolean;
   };
 };
 
@@ -142,7 +147,7 @@ async function request<T>(
     },
     cache: "no-store",
   }).catch(() => {
-    throw new ApiError(0, "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.");
+    throw new ApiError(0, "ارتباط با سرور برقرار نشد، دوباره تلاش کنید");
   });
 
   if (response.status === 401 && token && allowRefresh && renew) {
@@ -150,7 +155,7 @@ async function request<T>(
     if (next && (!options.method || options.method === "GET")) {
       return request<T>(path, options, next, false);
     }
-    if (next) throw new ApiError(401, "نشست تمدید شد. دوباره ثبت کنید.");
+    if (next) throw new ApiError(401, "نشست تمدید شد، دوباره ثبت کنید");
   }
 
   if (!response.ok) {
@@ -161,8 +166,8 @@ async function request<T>(
     const localized = messages.filter((message): message is string =>
       typeof message === "string" && /\p{Script=Arabic}/u.test(message));
     const message = localized.join("، ") || (response.status === 400
-      ? "اطلاعات واردشده را بررسی کن."
-      : "درخواست انجام نشد. دوباره تلاش کن.");
+      ? "اطلاعات واردشده را بررسی کن"
+      : "درخواست انجام نشد، دوباره تلاش کن");
     throw new ApiError(response.status, message);
   }
 
@@ -170,6 +175,34 @@ async function request<T>(
 }
 
 export const api = {
+  supportTickets(token: string, page: number) {
+    return request<PageResult<TicketPreview>>(`/support/tickets?page=${page}`, {}, token);
+  },
+  createTicket(token: string, body: NewTicket) {
+    return request<{ id: string }>("/support/tickets", { method: "POST", body: JSON.stringify(body) }, token);
+  },
+  ticket(token: string, id: string, admin: boolean) {
+    return request<TicketThread>(`${admin ? "/admin/support" : "/support/tickets"}/${encodeURIComponent(id)}`, {}, token);
+  },
+  replyToTicket(token: string, id: string, message: string, admin: boolean) {
+    return request<TicketThread>(`${admin ? "/admin/support" : "/support/tickets"}/${encodeURIComponent(id)}/replies`,
+      { method: "POST", body: JSON.stringify({ message }) }, token);
+  },
+  resolveTicket(token: string, id: string) {
+    return request<TicketThread>(`/support/tickets/${encodeURIComponent(id)}/resolve`, { method: "PATCH" }, token);
+  },
+  updateTicket(token: string, id: string, body: TicketSettings) {
+    return request<TicketThread>(`/admin/support/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(body) }, token);
+  },
+  supportInbox(token: string, query: URLSearchParams) {
+    return request<PageResult<TicketPreview>>(`/admin/support?${query}`, {}, token);
+  },
+  adminOverview(token: string) {
+    return request<AdminOverviewData>("/admin/overview", {}, token);
+  },
+  adminUsers(token: string, query: URLSearchParams) {
+    return request<PageResult<AdminUser>>(`/admin/users?${query}`, {}, token);
+  },
   register(body: {
     fullName: string;
     email: string;
@@ -208,9 +241,6 @@ export const api = {
   },
   categories(token: string) {
     return request<Category[]>("/categories", {}, token);
-  },
-  addStarterCategories(token: string) {
-    return request<{ added: number; categories: Category[] }>("/categories/starter", { method: "POST" }, token);
   },
   createCategory(
     token: string,

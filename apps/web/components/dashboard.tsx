@@ -53,7 +53,7 @@ export function Dashboard({ totals, activity, refresh }: DashboardProps) {
   }
 
   return (
-    <div className={styles.grid}>
+    <div className={`${styles.grid} motion-enter`}>
       <section className={styles.balance} aria-label="مانده حساب‌ها">
         <div className={styles.balanceTitle}>
           <Wallet size={21} />
@@ -102,13 +102,13 @@ export function Dashboard({ totals, activity, refresh }: DashboardProps) {
           <div className={styles.intro}>
             <div>
               <h2>اولین حسابت رو بساز</h2>
-              <p>با موجودی فعلی کارت یا کیف پولت شروع کن. بعد می‌تونی درآمد و هزینه‌هات رو ثبت کنی.</p>
+              <p>با موجودی فعلی کارت یا کیف پولت شروع کن، بعد می‌تونی درآمد و هزینه‌هات رو ثبت کنی</p>
             </div>
             <Image src="/landing/wallet.webp" width={156} height={156} alt="" unoptimized />
           </div>
-          {notice ? <p role="status">حساب ثبت شد. در حال به‌روزرسانی…</p> :
+          {notice ? <p role="status">حساب ثبت شد، در حال به‌روزرسانی…</p> :
             <AccountForm onCreated={() => {
-              setNotice("حساب با موفقیت ثبت شد.");
+              setNotice("حساب با موفقیت ثبت شد");
               refresh();
             }} />}
         </section>
@@ -123,14 +123,14 @@ export function Dashboard({ totals, activity, refresh }: DashboardProps) {
               <Plus size={17} />ثبت تراکنش
             </button>
           </div>
-          <dialog ref={dialog} className={styles.modal} aria-labelledby="quick-entry"
+          <dialog ref={dialog} className={`${styles.modal} motion-dialog`} aria-labelledby="quick-entry"
             onClose={() => setEditing(false)}>
             <div className={styles.heading}>
               <h2 id="quick-entry">ثبت تراکنش</h2>
               <button type="button" aria-label="بستن" onClick={() => dialog.current?.close()}><X size={21} /></button>
             </div>
             {editing && <TransactionForm onCreated={() => {
-              setNotice("تراکنش با موفقیت ثبت شد.");
+              setNotice("تراکنش با موفقیت ثبت شد");
               dialog.current?.close();
               refresh();
             }} />}
@@ -140,7 +140,7 @@ export function Dashboard({ totals, activity, refresh }: DashboardProps) {
             <div className={styles.empty}>
               <Image src="/landing/receipt.webp" width={72} height={72} alt="" unoptimized />
               <h3>اولین تراکنشت رو ثبت کن</h3>
-              <p>با یک خرید روزانه یا واریز حقوق شروع کن.</p>
+              <p>با یک خرید روزانه یا واریز حقوق شروع کن</p>
             </div>
           ) : (
             <>

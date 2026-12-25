@@ -29,9 +29,9 @@ test("shows a Persian warning beside the invalid amount inside the quick entry d
   const amount = dialog.getByLabel("مبلغ", { exact: true });
   const save = dialog.getByRole("button", { name: "ثبت تراکنش", exact: true });
   await save.click();
-  await expect(dialog.getByRole("alert")).toHaveText("مبلغ را وارد کن.");
+  await expect(dialog.getByRole("alert")).toHaveText("مبلغ را وارد کن");
   await expect(amount).toBeFocused();
-  await expect(amount).toHaveAccessibleDescription("مبلغ را وارد کن.");
+  await expect(amount).toHaveAccessibleDescription("مبلغ را وارد کن");
 
   await amount.fill("۰");
   await save.click();
@@ -56,8 +56,8 @@ test("localizes browser and server validation on sign-in", async ({ page }) => {
   await page.getByLabel("رمز عبور").fill("x");
   await button.click();
   await expect(email).toBeFocused();
-  await expect(page.locator("form").getByRole("alert")).toHaveText("ایمیل را با قالب درست وارد کن.");
+  await expect(page.locator("form").getByRole("alert")).toHaveText("ایمیل را با قالب درست وارد کن");
   await email.fill("demo@example.com");
   await button.click();
-  await expect(page.locator("form").getByRole("alert")).toHaveText("اطلاعات واردشده را بررسی کن.");
+  await expect(page.locator("form").getByRole("alert")).toHaveText("اطلاعات واردشده را بررسی کن");
 });

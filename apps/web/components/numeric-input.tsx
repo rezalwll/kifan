@@ -46,7 +46,7 @@ export function NumericInput({ value, onValueChange, inputMode = "numeric", rang
     if (!input || min === undefined || max === undefined) return;
     const valid = value === "" || (/^\d+$/.test(value) && Number(value) >= min && Number(value) <= max);
     const bounds = toPersianDigits(min + " تا " + max);
-    input.setCustomValidity(valid ? "" : "عدد صحیح بین " + bounds + " وارد کن.");
+    input.setCustomValidity(valid ? "" : "عدد صحیح بین " + bounds + " وارد کن");
   }, [value, min, max]);
 
   return (

@@ -7,6 +7,7 @@ import { GoalsModule } from './goals/goals.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AccountsModule } from './accounts/accounts.module.js';
+import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CategoriesModule } from './categories/categories.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -26,6 +27,7 @@ import { TransactionsModule } from './transactions/transactions.module.js';
     AuthModule,
     HealthModule,
     AccountsModule,
+    AdminModule,
     CategoriesModule,
     TransactionsModule,
     ReportsModule,

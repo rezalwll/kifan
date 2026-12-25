@@ -21,6 +21,61 @@ test("clears a rejected session before loading private data", async ({ page }) =
   expect(reports).toBe(0);
 });
 
+for (const { width, height, menu } of [
+  { width: 1280, height: 800, menu: "بخش‌های پولیوا" },
+  { width: 375, height: 812, menu: "دسترسی سریع" },
+]) {
+  test(`keeps navigation in place while reports load at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.route("**/api/auth/me", (route) => route.fulfill({ json: user }));
+    await page.route("**/api/accounts", (route) => route.fulfill({ json: [] }));
+    await page.route("**/api/transactions", (route) => route.fulfill({ json: [] }));
+    const report = Promise.withResolvers<void>();
+    await page.route("**/api/reports/overview", async (route) => {
+      await report.promise;
+      await route.fulfill({ json: {} });
+    });
+
+    await page.goto("/accounts");
+    await expect(page.getByText("هنوز حسابی اضافه نکرده‌ای")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const navigation = page.getByRole("navigation", { name: menu });
+    const link = navigation.getByRole("link", { name: "گزارش‌ها" });
+    const original = await link.evaluateHandle((element) => element);
+    const position = await navigation.boundingBox();
+    try {
+      await link.click();
+      await expect(page.getByRole("heading", { name: "گزارش‌ها", level: 1 })).toBeVisible();
+      const loading = page.getByRole("status");
+      await expect(loading).toHaveText("در حال دریافت گزارش‌ها");
+      const indicator = await loading.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        const page = document.body.getBoundingClientRect();
+        return {
+          centerOffsetX: x + width / 2 - (page.x + page.width / 2),
+          centerOffsetY: y + height / 2 - window.innerHeight / 2,
+          size: style.width,
+          backdrop: style.backdropFilter,
+        };
+      });
+      expect(Math.abs(indicator.centerOffsetX)).toBeLessThan(1);
+      expect(Math.abs(indicator.centerOffsetY)).toBeLessThan(1);
+      expect(indicator.size).toBe("32px");
+      expect(indicator.backdrop).toBe("none");
+      await expect(link).toHaveAttribute("aria-current", "page");
+      expect(await original.evaluate((element) => element.isConnected)).toBe(true);
+      expect(await navigation.boundingBox()).toEqual(position);
+    } finally {
+      report.resolve();
+    }
+
+    await expect(page.getByRole("heading", { name: "نمای مالی کلی" })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveCount(0);
+    expect(await navigation.boundingBox()).toEqual(position);
+  });
+}
+
 test("renews once, retries a failed report and logs out on the server", async ({ page }) => {
   let renewals = 0;
   let reports = 0;

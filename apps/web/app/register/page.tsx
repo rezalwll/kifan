@@ -45,7 +45,7 @@ export default function RegisterPage() {
 
   return (
     <main className="safe-pt safe-pb flex min-h-screen items-center justify-center px-4 py-8">
-      <section className="glass w-full max-w-xl rounded-[2rem] p-6 sm:p-8">
+      <section className="glass motion-enter w-full max-w-xl rounded-[2rem] p-6 sm:p-8">
         <div className="mb-8 flex items-center gap-4">
           <Image
             src="/brand/pooliva-192.png"
@@ -65,11 +65,11 @@ export default function RegisterPage() {
           validate={(element) => {
             const name = element.elements.namedItem("register-name");
             if (name instanceof HTMLInputElement && !form.fullName.trim()) {
-              return { field: name, message: "نام و نام خانوادگی را وارد کن." };
+              return { field: name, message: "نام و نام خانوادگی را وارد کن" };
             }
             const confirmation = element.elements.namedItem("register-password-confirmation");
             if (confirmation instanceof HTMLInputElement && form.password !== form.confirmPassword) {
-              return { field: confirmation, message: "تکرار رمز عبور با رمز اصلی یکسان نیست." };
+              return { field: confirmation, message: "تکرار رمز عبور با رمز اصلی یکسان نیست" };
             }
             return null;
           }}>

@@ -96,7 +96,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch {
         if (active && current.current === stored) {
           setCurrent(null);
-          setError("بررسی حساب ممکن نشد. اتصال به سرور رو بررسی کن.");
+          setError("بررسی حساب ممکن نشد، اتصال به سرور رو بررسی کن");
         }
       } finally {
         if (active && current.current === stored) setLoading(false);

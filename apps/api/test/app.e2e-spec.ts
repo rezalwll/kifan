@@ -9,7 +9,7 @@ import { PrismaService } from '../src/prisma/prisma.service.js';
 type Session = {
   accessToken: string;
   refreshToken: string;
-  user: { id: string };
+  user: { id: string; email: string };
 };
 type RecordId = { id: string };
 
@@ -82,7 +82,115 @@ describe('Pooliva API (e2e)', () => {
   });
 
   it('serves the localized readiness message', () =>
-    http().get('/api').expect(200).expect('API پولیوا آماده است.'));
+    http().get('/api').expect(200).expect('API پولیوا آماده است'));
+
+  it('keeps support private and lets only admins manage tickets and view usage', async () => {
+    const admin = await register();
+    await db.user.update({
+      where: { id: admin.user.id },
+      data: { isAdmin: true },
+    });
+    const id = await create('support/tickets', {
+      category: 'BUG',
+      subject: 'مشکل ثبت تراکنش',
+      message: 'هنگام ثبت تراکنش خطا نمایش داده می‌شود',
+    });
+    const ticket = `/api/support/tickets/${id}`;
+    const inbox = `/api/admin/support/${id}`;
+    await http().get(ticket).set('Authorization', auth(second)).expect(404);
+    await http()
+      .get('/api/admin/users')
+      .set('Authorization', auth())
+      .expect(403);
+    await http()
+      .post(`${inbox}/replies`)
+      .set('Authorization', auth(second))
+      .send({ message: 'پاسخ غیرمجاز' })
+      .expect(403);
+    await http()
+      .get('/api/admin/support?status=OPEN')
+      .set('Authorization', auth(admin))
+      .expect(200)
+      .expect((response) =>
+        expect(response.body).toMatchObject({ items: [{ id }] }),
+      );
+    await http()
+      .post(`${inbox}/replies`)
+      .set('Authorization', auth(admin))
+      .send({ message: 'درخواست شما بررسی شد' })
+      .expect(201)
+      .expect((response) =>
+        expect(response.body).toMatchObject({ status: 'WAITING_ON_USER' }),
+      );
+    await http()
+      .get(ticket)
+      .set('Authorization', auth())
+      .expect(200)
+      .expect((response) =>
+        expect(response.body).toMatchObject({
+          messages: [{ isStaff: false }, { isStaff: true }],
+        }),
+      );
+    await http()
+      .patch(`${ticket}/resolve`)
+      .set('Authorization', auth())
+      .expect(200)
+      .expect((response) =>
+        expect(response.body).toMatchObject({ status: 'RESOLVED' }),
+      );
+    await http()
+      .post(`${ticket}/replies`)
+      .set('Authorization', auth())
+      .send({ message: 'مشکل دوباره تکرار شد' })
+      .expect(201)
+      .expect((response) =>
+        expect(response.body).toMatchObject({ status: 'OPEN' }),
+      );
+    await http()
+      .patch(inbox)
+      .set('Authorization', auth(admin))
+      .send({ status: 'CLOSED', priority: 'HIGH' })
+      .expect(200);
+    await http()
+      .post(`${ticket}/replies`)
+      .set('Authorization', auth())
+      .send({ message: 'این درخواست بسته است' })
+      .expect(409);
+
+    await http()
+      .post('/api/analytics/usage')
+      .set('Authorization', auth())
+      .send({ type: 'view', path: `/support/${id}` })
+      .expect(204);
+    await http()
+      .post('/api/analytics/usage')
+      .set('Authorization', auth())
+      .send({ type: 'heartbeat' })
+      .expect(204);
+    await http()
+      .get('/api/admin/overview')
+      .set('Authorization', auth(admin))
+      .expect(200)
+      .expect((response) =>
+        expect(response.body).toMatchObject({
+          pageViews: 1,
+          activeSeconds: 60,
+          popularRoutes: [{ path: '/support/:id', views: 1 }],
+        }),
+      );
+    await http()
+      .get('/api/admin/users')
+      .query({ q: session.user.email })
+      .set('Authorization', auth(admin))
+      .expect(200)
+      .expect((response) =>
+        expect(response.body).toMatchObject({
+          items: [
+            { id: session.user.id, totalPageViews: 1, totalActiveSeconds: 60 },
+          ],
+        }),
+      );
+  });
 
   it('registers and signs in with a one-character name and password', async () => {
     const email = randomUUID() + '@example.com';

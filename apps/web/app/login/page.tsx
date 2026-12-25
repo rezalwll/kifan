@@ -7,6 +7,7 @@ import { FormNotice } from "../../components/form-notice";
 import { FieldNotice, ValidatedForm } from "../../components/validated-form";
 import { useAuth } from "../../components/auth-provider";
 import { api } from "../../lib/api";
+import { supportDestination } from "@/lib/support";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -24,7 +25,7 @@ export default function LoginPage() {
     try {
       const session = await api.login({ email, password });
       setSession(session);
-      router.push("/dashboard");
+      router.push(supportDestination(new URLSearchParams(location.search).get("next")) ?? "/dashboard");
     } catch (submitError) {
       setError(
         submitError instanceof Error ? submitError.message : "ورود انجام نشد",
@@ -36,7 +37,7 @@ export default function LoginPage() {
 
   return (
     <main className="safe-pt safe-pb flex min-h-screen items-center justify-center px-4 py-8">
-      <section className="glass w-full max-w-md rounded-[2rem] p-6 sm:p-8">
+      <section className="glass motion-enter w-full max-w-md rounded-[2rem] p-6 sm:p-8">
         <div className="mb-8 flex items-center gap-4">
           <Image
             src="/brand/pooliva-192.png"

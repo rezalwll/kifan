@@ -1,48 +1,102 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { siteName, siteUrl } from "@/lib/site";
 import { Example } from "./example";
+import { HomeScrollControl } from "./home-scroll-control";
 import styles from "./page.module.css";
 
+const title = "پولیوا | مدیریت مالی شخصی و ثبت هزینه و درآمد";
+const description = "پولیوا اپ فارسی مدیریت مالی شخصی برای ثبت هزینه و درآمد، مدیریت حساب‌ها، چک و اقساط، مشاهده گزارش‌های مالی و برنامه‌ریزی برای پس‌انداز";
+const socialImage = {
+  url: "/brand/pooliva-share.jpg",
+  width: 1200,
+  height: 630,
+  type: "image/jpeg",
+  alt: "پولیوا، اپ فارسی مدیریت مالی شخصی",
+};
+
 export const metadata: Metadata = {
-  alternates: { canonical: "/" },
+  title,
+  description,
+  alternates: { canonical: siteUrl },
+  robots: { index: true, follow: true, "max-image-preview": "large" },
+  openGraph: {
+    type: "website",
+    siteName,
+    locale: "fa_IR",
+    url: siteUrl,
+    title,
+    description,
+    images: [socialImage],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: [socialImage],
+  },
+};
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}#website`,
+      name: siteName,
+      alternateName: "Pooliva",
+      url: siteUrl,
+      inLanguage: "fa",
+    },
+    {
+      "@type": "WebApplication",
+      "@id": `${siteUrl}#app`,
+      name: siteName,
+      url: siteUrl,
+      description,
+      applicationCategory: "FinanceApplication",
+      image: new URL(socialImage.url, siteUrl).href,
+      inLanguage: "fa",
+    },
+  ],
 };
 
 const features = [
   {
     icon: "receipt",
     title: "ثبت هزینه و درآمد",
-    text: "خریدهای روزانه و درآمد ماهانه‌ت رو ثبت و دسته‌بندی کن.",
+    text: "خریدهای روزانه و درآمد ماهانه‌ت رو ثبت و دسته‌بندی کن",
   },
   {
     icon: "chart",
     title: "گزارش‌های مالی",
-    text: "درآمد و هزینه‌هات رو کنار هم ببین و بفهم چقدر از پولت باقی مونده.",
+    text: "درآمد و هزینه‌هات رو کنار هم ببین و بفهم چقدر از پولت باقی مونده",
   },
   {
     icon: "calendar",
     title: "مدیریت چک و اقساط",
-    text: "مبلغ اقساط وام و سررسید چک‌هات رو یک‌جا نگه دار.",
+    text: "مبلغ اقساط وام و سررسید چک‌هات رو یک‌جا نگه دار",
   },
   {
     icon: "target",
     title: "هدف‌گذاری مالی",
-    text: "برای خرید یا سفر بعدی‌ت، مبلغ پس‌انداز مورد نیاز رو مشخص کن.",
+    text: "برای خرید یا سفر بعدی‌ت، مبلغ پس‌انداز مورد نیاز رو مشخص کن",
   },
 ];
 
 const questions = [
   [
     "می‌تونم چند حساب رو هم‌زمان مدیریت کنم؟",
-    "بله. در بخش «حساب‌ها» برای هر حساب بانکی یا کیف پول نقدی یک حساب جدا بساز. موقع ثبت تراکنش، حساب مربوط به اون رو انتخاب کن.",
+    "بله، در بخش «حساب‌ها» برای هر حساب بانکی یا کیف پول نقدی یک حساب جدا بساز، موقع ثبت تراکنش، حساب مربوط به اون رو انتخاب کن",
   ],
   [
     "می‌تونم ارزش دارایی‌هام رو هم ثبت کنم؟",
-    "بله. در بخش «دارایی‌ها» نام، تعداد و قیمت هر واحد رو وارد کن تا پولیوا ارزش کل اون دارایی رو حساب کنه.",
+    "بله، در بخش «دارایی‌ها» نام، تعداد و قیمت هر واحد رو وارد کن تا پولیوا ارزش کل اون دارایی رو حساب کنه",
   ],
   [
     "برای ثبت طلب و بدهی از کجا شروع کنم؟",
-    "اول نام شخص رو در بخش «افراد» اضافه کن. بعد در بخش «بدهی و طلب» مبلغ رو به نام همون شخص ثبت کن.",
+    "اول نام شخص رو در بخش «افراد» اضافه کن، بعد در بخش «بدهی و طلب» مبلغ رو به نام همون شخص ثبت کن",
   ],
 ];
 
@@ -79,7 +133,15 @@ function WalletArtwork() {
         <circle cx="185" cy="440" r="5" fill="#46cfaa" />
         <circle cx="545" cy="202" r="5" fill="#f8cb61" />
       </svg>
-      <Image className={styles.wallet} src="/landing/wallet.webp" width={920} height={920} alt="" preload unoptimized />
+      <Image
+        className={styles.wallet}
+        src="/landing/wallet.webp"
+        width={920}
+        height={920}
+        sizes="(max-width: 488px) 58vw, (max-width: 740px) 281px, (max-width: 1100px) 32vw, 367px"
+        alt=""
+        preload
+      />
       <div className={styles.balance}>
         <div>موجودی کل<strong>۴۸٬۶۰۰٬۰۰۰ <small>تومان</small></strong></div>
         <svg width="74" height="42" viewBox="0 0 74 42" fill="none">
@@ -114,14 +176,14 @@ function InstallGuide() {
       <div className={styles.install}>
         <div>
           <h2>پولیوا روی گوشی تو</h2>
-          <p>پولیوا رو به صفحه اصلی گوشی اضافه کن تا با یک لمس باز بشه.</p>
+          <p>پولیوا رو به صفحه اصلی گوشی اضافه کن تا با یک لمس باز بشه</p>
           <div className={styles.platform}>
             <h3>اندروید</h3>
-            <p>در کروم، منوی سه‌نقطه رو باز کن و «افزودن به صفحه اصلی» رو بزن.</p>
+            <p>در کروم، منوی سه‌نقطه رو باز کن و «افزودن به صفحه اصلی» رو بزن</p>
           </div>
           <div className={styles.platform}>
             <h3>آیفون</h3>
-            <p>در سافاری، منوی اشتراک‌گذاری رو باز کن و «افزودن به صفحه اصلی» رو بزن.</p>
+            <p>در سافاری، منوی اشتراک‌گذاری رو باز کن و «افزودن به صفحه اصلی» رو بزن</p>
           </div>
         </div>
         <div className={styles.phone} aria-hidden="true">
@@ -143,10 +205,10 @@ function Footer() {
         <div className={styles.columns}>
           <div>
             <Brand />
-            <p>همراه فارسی مدیریت مالی شخصی، از ثبت خریدهای روزانه تا برنامه‌ریزی برای پس‌انداز.</p>
+            <p>همراه فارسی مدیریت مالی شخصی، از ثبت خریدهای روزانه تا برنامه‌ریزی برای پس‌انداز</p>
             <address className={styles.footerContact}>
               <strong>اطلاعات تماس</strong>
-              <span>تهران، عباس‌آباد، کوچهٔ نیل‌سرو، پلاک ۴۸، واحد ۶</span>
+              <span>تهران، عباس‌آباد، کوچه نیل‌سرو، پلاک ۴۸، واحد ۶</span>
               <span>تلفن <bdi dir="ltr">۰۲۱‑۰۷۴۱‑۳۸۶۲</bdi></span>
             </address>
           </div>
@@ -160,6 +222,7 @@ function Footer() {
             <h2>دسترسی سریع</h2>
             <Link href="/register">ساخت حساب</Link>
             <Link href="/login">ورود به پولیوا</Link>
+            <Link href="/support">پشتیبانی</Link>
             <a href="#install">نصب روی گوشی</a>
           </nav>
         </div>
@@ -170,13 +233,7 @@ function Footer() {
               <strong><span>رای</span>کد | <bdi dir="ltr" lang="en"><span>RY</span>CODE</bdi></strong>
             </a>
           </div>
-          <small>© تمامی حقوق برای پولیوا محفوظ است.</small>
-          <a href="#home">
-            بازگشت به بالا
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 20V4m-7 7 7-7 7 7" />
-            </svg>
-          </a>
+          <small>© تمامی حقوق برای پولیوا محفوظ است</small>
         </div>
       </div>
     </footer>
@@ -186,6 +243,10 @@ function Footer() {
 export default function Home() {
   return (
     <div className={styles.page} id="home">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+      />
       <header className={styles.header}>
         <div className={styles.container}>
           <Brand />
@@ -216,7 +277,7 @@ export default function Home() {
                 دخل و خرجت رو<br />
                 بسپار به <span>پولیوا</span>
               </h1>
-              <p>با پولیوا، هزینه و درآمدت رو ثبت کن، حواست به قسط‌هات باشه و برای آینده پس‌انداز کن.</p>
+              <p>با پولیوا، هزینه و درآمدت رو ثبت کن، گزارش مالی‌ات رو ببین، سررسید قسط‌هات رو پیگیری کن و برای پس‌انداز هدف بذار</p>
               <div className={styles.actions}>
                 <Link href="/register" className={styles.primary}>
                   شروع با پولیوا
@@ -255,9 +316,9 @@ export default function Home() {
             <div>
               <h2>پولیوا چطور کار می‌کنه؟</h2>
               <ol>
-                <li>یک حساب بساز و موجودی اولیه رو وارد کن.</li>
-                <li>مبلغ خرید یا درآمدت رو ثبت کن.</li>
-                <li>موجودی جدید رو توی حساب ببین.</li>
+                <li>یک حساب بساز و موجودی اولیه رو وارد کن</li>
+                <li>مبلغ خرید یا درآمدت رو ثبت کن</li>
+                <li>موجودی جدید رو توی حساب ببین</li>
               </ol>
             </div>
             <Example />
@@ -276,6 +337,7 @@ export default function Home() {
         <InstallGuide />
       </main>
       <Footer />
+      <HomeScrollControl />
     </div>
   );
 }

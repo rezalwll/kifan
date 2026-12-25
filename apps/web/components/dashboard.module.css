@@ -124,7 +124,14 @@
   padding: 3px;
   background: var(--wash);
 }
-.period button { font-size: 12px; padding: 6px 14px; border-radius: 9px; font-weight: 600; color: var(--muted); }
+.period button {
+  font-size: 12px;
+  padding: 6px 14px;
+  border-radius: 9px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: background-color var(--motion-fast) var(--motion-out), color var(--motion-fast) var(--motion-out);
+}
 .period button[aria-pressed=true] {
   background: var(--surface);
   box-shadow: 0 2px 6px #002b2421;

@@ -106,12 +106,39 @@ enum ThemePreference {
   SYSTEM
 }
 
+enum SupportCategory {
+  FEEDBACK
+  BUG
+  FEATURE
+  QUESTION
+  OTHER
+}
+
+enum SupportStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_ON_USER
+  RESOLVED
+  CLOSED
+}
+
+enum SupportPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
 model User {
   id                 String           @id @default(cuid())
   fullName           String
   email              String           @unique
   passwordHash       String
   preferredCurrency  Currency         @default(TOMAN)
+  isAdmin            Boolean          @default(false)
+  lastSeenAt         DateTime?
+  totalPageViews     Int              @default(0)
+  totalActiveSeconds Int              @default(0)
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
   refreshTokens      RefreshToken[]
@@ -128,6 +155,47 @@ model User {
   recurringRules     RecurringRule[]
   goals              Goal[]
   settings           Settings?
+  supportTickets     SupportTicket[]
+  supportMessages    SupportMessage[]
+}
+
+model SupportTicket {
+  id            String          @id @default(cuid())
+  userId        String
+  category      SupportCategory
+  subject       String          @db.VarChar(120)
+  status        SupportStatus   @default(OPEN)
+  priority      SupportPriority @default(NORMAL)
+  createdAt     DateTime        @default(now())
+  lastMessageAt DateTime        @default(now())
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages      SupportMessage[]
+
+  @@index([userId, lastMessageAt])
+  @@index([status, lastMessageAt])
+  @@index([lastMessageAt])
+}
+
+model SupportMessage {
+  id        String        @id @default(cuid())
+  ticketId  String
+  authorId  String?
+  body      String        @db.VarChar(5000)
+  isStaff   Boolean       @default(false)
+  createdAt DateTime      @default(now())
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author    User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, createdAt])
+  @@index([authorId])
+}
+
+model RouteUsageDaily {
+  day         DateTime @db.Date
+  path        String   @db.VarChar(40)
+  pageViews   Int      @default(0)
+
+  @@id([day, path])
 }
 
 model RefreshToken {

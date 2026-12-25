@@ -3,6 +3,7 @@
 import { FormNotice } from "./form-notice";
 import { ValidatedForm } from "./validated-form";
 import { NumericInput } from "./numeric-input";
+import { DataFormLoadErrorContext } from "./data-form";
 import { useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { Plus, Search, type LucideIcon } from "lucide-react";
@@ -19,10 +20,14 @@ export function Ledger({ form, action, title, icon: Icon, children, empty, count
   count: number | undefined;
   tools?: ReactNode;
 }) {
+  const [loadError, setLoadError] = useState(false);
+
   return (
-    <div className={styles.layout} dir="rtl">
-      <div className={styles.editor} id="ledger-editor" tabIndex={-1}>{form}</div>
-      <section className={styles.panel}>
+    <div className={`${styles.layout} motion-enter`} dir="rtl">
+      <div className={styles.editor} id="ledger-editor" tabIndex={-1}>
+        <DataFormLoadErrorContext.Provider value={setLoadError}>{form}</DataFormLoadErrorContext.Provider>
+      </div>
+      <section className={styles.panel} aria-busy={count === undefined && !loadError}>
         <header>
           <Icon size={22} />
           <h2>{title}</h2>
@@ -30,17 +35,17 @@ export function Ledger({ form, action, title, icon: Icon, children, empty, count
           <a href="#ledger-editor" className={styles.jump}><Plus size={16} />{action}</a>
         </header>
         {count === undefined ? (
-          <p className={styles.message}>در انتظار دریافت اطلاعات</p>
+          loadError && <p className={styles.message}>فهرست در دسترس نیست</p>
         ) : count === 0 ? (
-          <div className={styles.empty}>
+          <div className={`${styles.empty} motion-enter`}>
             <Icon size={34} />
             <p>{empty}</p>
           </div>
         ) : (
-          <>
+          <div className="motion-enter">
             {tools}
             {children}
-          </>
+          </div>
         )}
       </section>
     </div>
@@ -89,10 +94,10 @@ export function EditAmount({ title, label, initial, update, optional = false }: 
         try {
           await update(amount);
           setError(false);
-          setMessage("تغییرات ذخیره شد.");
+          setMessage("تغییرات ذخیره شد");
         } catch (failure) {
           setError(true);
-          setMessage(failure instanceof Error ? failure.message : "به‌روزرسانی انجام نشد.");
+          setMessage(failure instanceof Error ? failure.message : "به‌روزرسانی انجام نشد");
         }
       }}>
         <label>
@@ -144,7 +149,7 @@ export function SearchableList<T>({ rows, search, render, placeholder }: {
         <input type="search" placeholder={placeholder} aria-label={placeholder} value={query}
           onChange={(event) => setQuery(event.target.value)} />
       </label>
-      {matches.length ? matches.map(render) : <p className={styles.message}>نتیجه‌ای پیدا نشد.</p>}
+      {matches.length ? matches.map(render) : <p className={styles.message}>نتیجه‌ای پیدا نشد</p>}
     </>
   );
 }

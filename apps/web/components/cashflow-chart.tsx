@@ -73,7 +73,7 @@ export function CashflowChart({ activity, currency, hidden }: {
         {max === 0 || hidden ? (
           <div className={styles.noFlow} dir="rtl">
             <Image src="/landing/chart.webp" alt="" width={50} height={50} unoptimized />
-            {hidden ? "مبالغ پنهان شده‌اند" : "در این بازه تراکنش درآمد یا هزینه‌ای ثبت نشده."}
+            {hidden ? "مبالغ پنهان شده‌اند" : "در این بازه تراکنش درآمد یا هزینه‌ای ثبت نشده"}
           </div>
         ) : null}
         {buckets.map((bucket, index) => (
