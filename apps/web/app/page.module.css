@@ -59,7 +59,6 @@
 }
 
 .header nav a {
-  position: relative;
   padding-block: 12px;
 }
 
@@ -67,16 +66,6 @@
 .header nav a:hover,
 .auth a:first-child:hover {
   color: var(--green);
-}
-
-.header nav a:first-child::after {
-  content: "";
-  position: absolute;
-  bottom: 1px;
-  inset-inline: 16%;
-  height: 3px;
-  background: #08ad83;
-  border-radius: 4px;
 }
 
 .auth {
@@ -655,7 +644,7 @@
 .rycodeCredit strong { font-weight: 700; }
 .rycodeCredit bdi { letter-spacing: .04em; }
 .rycodeCredit strong span { color: #60b5e8; }
-.rycodeCredit a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .25em; }
+.rycodeCredit a:is(:hover, :focus-visible) { color: #8bd1ff; }
 
 @media (max-width: 1100px) {
   .container { width: 91%; }

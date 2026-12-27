@@ -49,65 +49,6 @@
 .shell select:enabled:hover { border-color: var(--brand); }
 .shell select:disabled { opacity: .6; }
 
-@supports (appearance: base-select) {
-  .shell select:not([multiple]),
-  .shell select:not([multiple])::picker(select) {
-    appearance: base-select;
-  }
-  .shell select:not([multiple]) {
-    background-image: none;
-    padding-inline: 13px;
-    gap: 12px;
-  }
-  .shell select:open { border-color: var(--brand); }
-  .shell select::picker-icon {
-    content: "";
-    width: 7px;
-    height: 7px;
-    margin-inline: auto 3px;
-    border: solid var(--muted);
-    border-width: 0 1.6px 1.6px 0;
-    align-self: center;
-    rotate: 45deg;
-  }
-  .shell select:open::picker-icon { rotate: 225deg; }
-  .shell select::picker(select) {
-    margin-block: 5px;
-    padding: 5px;
-    max-block-size: min(295px, 42dvh);
-    max-inline-size: calc(100vw - 24px);
-    min-inline-size: min(anchor-size(width), calc(100vw - 24px));
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: var(--surface);
-    color: inherit;
-    box-shadow: 0 14px 36px #071a1740;
-    font: inherit;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: var(--line) transparent;
-  }
-  .shell select option {
-    min-block-size: 40px;
-    padding: 8px 12px;
-    border-radius: 9px;
-    font-size: 13px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .shell select option:checked {
-    color: var(--select-accent);
-    background-color: var(--soft);
-    font-weight: 750;
-  }
-  .shell select option:where(:hover, :focus-visible) {
-    background-color: var(--soft);
-    outline: 1px solid var(--brand);
-    outline-offset: -1px;
-  }
-  .shell select option::checkmark { order: 1; }
-}
 .shell svg { flex: none; stroke-width: 1.8; }
 .sidebar, .drawer {
   background: var(--surface);

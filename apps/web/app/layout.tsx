@@ -1,4 +1,5 @@
 import Script from "next/script";
+import { SmoothScroll } from "../components/smooth-scroll";
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/vazirmatn";
 import { siteName, siteUrl } from "@/lib/site";
@@ -31,6 +32,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <AuthProvider>{children}</AuthProvider>
         <Script src="/dropdown.js" strategy="afterInteractive" />
+        <SmoothScroll />
       </body>
     </html>
   );

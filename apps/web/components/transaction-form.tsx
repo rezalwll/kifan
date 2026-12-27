@@ -111,7 +111,7 @@ export function TransactionForm({ onTransactions, onCreated }: {
           <input placeholder="اختیاری" value={description}
             onChange={(event) => setDescription(event.target.value)} />
         </label>
-        {accounts && !accountId && <Link className="underline" href="/accounts">اول یک حساب بساز</Link>}
+        {accounts && !accountId && <Link className="font-semibold" href="/accounts">اول یک حساب بساز</Link>}
         <button type="submit" disabled={!accountId}>ثبت تراکنش</button>
       </div>
     </DataForm>

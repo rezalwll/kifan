@@ -58,7 +58,7 @@ export default function DebtsPage() {
           <option value="I_OWE">من بدهکارم</option>
         </select>
         <NumericInput className="w-full rounded-2xl border border-[var(--line)] bg-white/70 px-4 py-3 outline-none" aria-label="مبلغ" placeholder="مبلغ" required value={amount} onValueChange={setAmount} />
-        {!personId && <Link className="block underline" href="/people">اول یک شخص اضافه کن</Link>}
+        {!personId && <Link className="block font-semibold" href="/people">اول یک شخص اضافه کن</Link>}
         <button disabled={!personId} className="disabled:opacity-50 w-full rounded-2xl bg-[var(--brand)] px-4 py-3 font-bold text-white">ثبت بدهی</button>
       </DataForm>}>
       {debts && <SearchableList rows={debts} placeholder="جستجوی نام شخص" search={(item) => item.person.name}

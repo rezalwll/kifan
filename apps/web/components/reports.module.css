@@ -41,7 +41,7 @@
 .heading select { padding: 6px 10px; }
 .heading h2, .empty h2 { font-size: 17px; font-weight: 850; }
 .heading > span, .dates, .overview dt, .reports small, .ring span { color: var(--muted); font-size: 12px; font-weight: 500; }
-.chartLink { color: var(--ink); font-size: 12px; font-weight: 700; text-underline-offset: 3px; text-decoration: underline; }
+.chartLink { color: var(--ink); font-size: 12px; font-weight: 700; }
 .dates { margin-block: -6px -3px; flex-wrap: wrap; gap: 8px 16px; }
 .dates > span, .month, .chartMode { display: flex; align-items: center; gap: 6px; }
 .dates > span + span { margin-inline-start: auto; }

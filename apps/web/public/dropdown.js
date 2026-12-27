@@ -24,7 +24,7 @@
   let query = '';
   let lastTyped = 0;
   const keysToOpen = ['ArrowUp', 'ArrowDown', 'Enter', ' '];
-  const theme = ['paper', 'ink', 'border', 'accent', 'radius'];
+  const theme = ['paper', 'ink', 'border', 'accent', 'selected', 'on-selected', 'radius', 'row'];
   const listId = 'site-dropdown-options';
 
   /** @param {EventTarget | null} target */
@@ -60,7 +60,7 @@
     const width = viewport?.width ?? document.documentElement.clientWidth;
     const height = viewport?.height ?? document.documentElement.clientHeight;
     const edge = 8;
-    const gap = 4;
+    const gap = 8;
     const right = left + width;
     const bottom = top + height;
     if (rect.bottom <= top || rect.top >= bottom) {
@@ -73,7 +73,7 @@
     list.style.width = menuWidth + 'px';
     list.style.left = Math.min(right - edge - menuWidth, Math.max(left + edge, anchorX)) + 'px';
 
-    const preferredHeight = Math.min(list.scrollHeight + 2, 256, height * .45);
+    const preferredHeight = Math.min(list.scrollHeight + 2, 320, height * .43);
     const below = bottom - rect.bottom - gap - edge;
     const above = rect.top - top - gap - edge;
     const opensAbove = below < preferredHeight && above > below;

@@ -95,7 +95,7 @@
   color: var(--accent);
   min-height: 36px;
 }
-.heading a:hover, .more:hover { text-decoration: underline; }
+.heading a:not(.primary):hover, .more:hover { color: var(--ink); }
 .heading .primary {
   background: var(--brand);
   color: white;

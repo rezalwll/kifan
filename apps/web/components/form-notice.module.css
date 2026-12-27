@@ -25,10 +25,17 @@
   min-height: 28px;
 }
 .notice + .notice { margin-block-start: 8px; }
-.fieldNotice { margin-block-start: -8px; }
+.notice.fieldNotice {
+  padding: 0;
+  margin-block-start: 0;
+  background: transparent;
+  border: none;
+  gap: 7px;
+  font-weight: 550;
+}
 .form :is(input, select, textarea)[aria-invalid=true] {
   border-color: #b94a38;
-  outline: 2px solid #b94a38;
+  outline: 2px solid transparent;
   outline-offset: 1px;
 }
 .form :is(input, select, textarea)[aria-invalid=true]:focus-visible { outline-color: #b94a38; }
@@ -40,7 +47,7 @@
   }
   .form :is(input, select, textarea)[aria-invalid=true] {
     border-color: #f48f7c;
-    outline-color: #f48f7c;
+    outline-color: transparent;
   }
   .form :is(input, select, textarea)[aria-invalid=true]:focus-visible { outline-color: #f48f7c; }
 }
