@@ -209,7 +209,7 @@ function Footer() {
             <address className={styles.footerContact}>
               <strong>اطلاعات تماس</strong>
               <span>تهران، عباس‌آباد، کوچه نیل‌سرو، پلاک ۴۸، واحد ۶</span>
-              <span>تلفن <bdi dir="ltr">۰۲۱‑۰۷۴۱‑۳۸۶۲</bdi></span>
+              <span>تلفن <bdi dir="ltr">۰۲۱-۰۷۴۱۳۸۶۲</bdi></span>
             </address>
           </div>
           <nav aria-label="آشنایی با پولیوا">
